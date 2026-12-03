@@ -1,52 +1,61 @@
 /**
  * 「私の status」の推定ロジック。
  *
- * 公開データ（human.json）は時間帯別の確率と直近24時間の状態だけなので、
- * 「今どうしているか」はビルド時刻から都度推定する。リアルタイム性は持たない。
+ * 使うのは平均的な睡眠スケジュール（睡眠時間帯と、時間帯ごとの睡眠確率）だけ。
+ * 「今なにをしているか」は推定しない。外出・在宅・移動などの行動は一切扱わない。
+ * 表示はビルド時刻の JST 時と平均スケジュールの突き合わせで決まる。
  */
 import { hourOfDay, timeLabel } from "./uptime.mjs";
 
-/** @typedef {import("./contract.mjs").HourProfilePoint} HourProfilePoint */
+/** @typedef {import("./contract.mjs").HourSleepPoint} HourSleepPoint */
 /** @typedef {import("./contract.mjs").HumanFile} HumanFile */
-/** @typedef {import("./contract.mjs").HumanState} HumanState */
+/** @typedef {"asleep" | "awake" | "unknown"} ScheduleState */
 
-const STATE_COPY = {
+const STATE_COPY = /** @type {Record<ScheduleState, { label: string, detail: string, tone: string }>} */ ({
   asleep: {
-    label: "推定: 睡眠中",
-    detail: "普段のスケジュール上は睡眠時間帯です。応答は翌朝になります。",
+    label: "普段のスケジュールでは睡眠中",
+    detail: "平均的な睡眠時間帯に入っています。返信は起床後になります。",
     tone: "asleep",
   },
-  active: {
-    label: "推定: 散歩中",
-    detail: "普段の生活リズム上、散歩している可能性が高い時間帯です。",
-    tone: "active",
-  },
   awake: {
-    label: "推定: 起きています",
-    detail: "普段のリズム上、起きている可能性が高い時間帯です。",
+    label: "普段のスケジュールでは起床時間帯",
+    detail: "平均的な睡眠時間帯から外れています。何をしているかまでは推定しません。",
     tone: "awake",
   },
   unknown: {
-    label: "データなし",
-    detail: "この時間帯の観測が足りず、状態を推定できません。",
+    label: "スケジュール未集計",
+    detail: "この時間帯の観測が足りず、睡眠スケジュールを出せません。",
     tone: "unknown",
   },
-};
+});
 
 /**
- * @param {HourProfilePoint} point
- * @returns {{ state: HumanState, probability: number }}
+ * HH:MM を分に直す。
+ * @param {string} clock
  */
-function dominantState(point) {
-  if (point.observed === 0) return { state: "unknown", probability: 0 };
-  const awake = Math.max(0, 1 - point.asleep - point.active);
-  const candidates = /** @type {[HumanState, number][]} */ ([
-    ["asleep", point.asleep],
-    ["active", point.active],
-    ["awake", awake],
-  ]);
-  candidates.sort((a, b) => b[1] - a[1]);
-  return { state: candidates[0][0], probability: candidates[0][1] };
+export function minutesOf(clock) {
+  const [hour, minute] = clock.split(":").map(Number);
+  return hour * 60 + minute;
+}
+
+/**
+ * 睡眠時間帯の長さ（分）。日をまたぐ場合は折り返す。
+ * @param {import("./contract.mjs").SleepWindow} window
+ */
+export function windowMinutes(window) {
+  const start = minutesOf(window.start);
+  const end = minutesOf(window.end);
+  return ((end - start) % 1440 + 1440) % 1440;
+}
+
+/**
+ * @param {number} minutes
+ */
+export function formatDuration(minutes) {
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  if (hours === 0) return `${rest}分`;
+  return rest === 0 ? `${hours}時間` : `${hours}時間${rest}分`;
 }
 
 /**
@@ -56,9 +65,10 @@ function dominantState(point) {
 export function estimateHuman(human, now) {
   const hour = hourOfDay(now);
   const point = human.hour_profile[hour];
-  const { state, probability } = dominantState(point);
+  const asleep = point.asleep;
+  const state = point.observed === 0 ? "unknown" : asleep >= 0.5 ? "asleep" : "awake";
   const copy = STATE_COPY[state];
-  const transition = nextTransition(human, hour);
+  const duration = windowMinutes(human.sleep_window);
 
   return {
     hour,
@@ -67,102 +77,46 @@ export function estimateHuman(human, now) {
     label: copy.label,
     detail: copy.detail,
     tone: copy.tone,
-    confidence: probability,
-    observed: point.observed,
-    awakeProbability: Math.max(0, 1 - point.asleep),
-    next: transition,
-    maintenance: maintenanceWindow(human),
-    /** 毎時点の確率（24時間バンド表示用） */
-    profile: human.hour_profile.map((entry, index) => ({
-      hour: index,
-      ...dominantState(entry),
-      observed: entry.observed,
-      asleep: entry.asleep,
-      active: entry.active,
-    })),
+    confidence: state === "unknown" ? 0 : state === "asleep" ? asleep : 1 - asleep,
+    sleepProbability: asleep,
+    window: human.sleep_window,
+    windowLabel: `${human.sleep_window.start}–${human.sleep_window.end}`,
+    durationLabel: formatDuration(duration),
+    next: nextTransition(human, state),
+    schedule: scheduleBand(human),
   };
 }
 
 /**
- * 状態が切り替わる次の時刻を探す（最大24時間先）。
+ * 状態が切り替わる次の時刻（平均スケジュール上の境目）。
  * @param {HumanFile} human
- * @param {number} currentHour
+ * @param {ScheduleState} current
  */
-function nextTransition(human, currentHour) {
-  const currentState = dominantState(human.hour_profile[currentHour]).state;
-  for (let step = 1; step <= 24; step += 1) {
-    const hour = (currentHour + step) % 24;
-    const point = human.hour_profile[hour];
-    const { state } = dominantState(point);
-    if (point.observed === 0) continue;
-    if (state !== currentState) {
-      return {
-        hour,
-        label: `${String(hour).padStart(2, "0")}:00`,
-        state,
-        stateLabel: STATE_COPY[state].label.replace("推定: ", ""),
-        inHours: step,
-      };
-    }
-  }
-  return null;
-}
-
-/**
- * 睡眠確率が高い連続時間帯を「定期メンテナンス窓」として提示する。
- * @param {HumanFile} human
- */
-function maintenanceWindow(human) {
-  /** @param {number} hour */
-  const isSleep = (hour) => {
-    const point = human.hour_profile[hour];
-    return point.observed > 0 && point.asleep >= 0.6;
-  };
-  const hours = Array.from({ length: 24 }, (_, hour) => hour).filter(isSleep);
-  if (hours.length === 0) return null;
-  // 環状に連続している範囲を探し、最長のものを採用する
-  let best = { start: hours[0], length: 1 };
-  let current = { start: hours[0], length: 1 };
-  for (let i = 1; i < hours.length; i += 1) {
-    if (hours[i] === hours[i - 1] + 1) {
-      current.length += 1;
-    } else {
-      if (current.length > best.length) best = current;
-      current = { start: hours[i], length: 1 };
-    }
-  }
-  if (current.length > best.length) best = current;
-  // 日をまたぐ窓（23時と0時の両方が睡眠）は 23:00–07:00 のように開始を前に伸ばす
-  const start = isSleep(23) && isSleep(0) ? 24 - countTrailingSleep(hours) : best.start;
-  const end = (start + best.length) % 24;
+function nextTransition(human, current) {
+  if (current === "unknown") return null;
+  const target = current === "asleep" ? human.sleep_window.end : human.sleep_window.start;
   return {
-    label: `${String(start % 24).padStart(2, "0")}:00–${String(end).padStart(2, "0")}:00`,
-    hours: best.length,
+    clock: target,
+    state: current === "asleep" ? "awake" : "asleep",
+    stateLabel: current === "asleep" ? "起床時間帯" : "睡眠時間帯",
   };
 }
 
 /**
- * 23時から遡って連続する睡眠時間の個数を数える（日跨ぎ窓の開始時刻を決めるため）。
- * @param {number[]} sleepHours
- */
-function countTrailingSleep(sleepHours) {
-  const set = new Set(sleepHours);
-  let count = 0;
-  for (let hour = 23; hour >= 0 && set.has(hour); hour -= 1) count += 1;
-  return count;
-}
-
-/**
- * 24時間バンド用に、各時間の推定状態を並べる（古い→新しい）。
+ * 平均スケジュールを24時間の帯にする。実測の行動ではなく、確率の平均。
  * @param {HumanFile} human
  */
-export function recentBand(human) {
-  return human.recent_24h.map((entry) => ({
-    hourLabel: `${String(entry.local_hour).padStart(2, "0")}:00`,
-    state: entry.state,
-    confidence: entry.confidence,
-    tone: STATE_COPY[entry.state].tone,
-  }));
+export function scheduleBand(human) {
+  return human.hour_profile.map((point) => {
+    const state = point.observed === 0 ? "unknown" : point.asleep >= 0.5 ? "asleep" : "awake";
+    return {
+      hour: point.hour,
+      hourLabel: `${String(point.hour).padStart(2, "0")}:00`,
+      state,
+      tone: state,
+      confidence: state === "asleep" ? point.asleep : 1 - point.asleep,
+    };
+  });
 }
 
 /**
@@ -179,8 +133,10 @@ export function freshness(human, now) {
     stale: days > 30,
     provenance: human.provenance,
     provenanceLabel:
-      human.provenance === "health-export" ? "Apple Watch 集計（ローカル処理）" : "サンプル・スケジュール（実データ未接続）",
-    coverageLabel: `${human.coverage.from} 〜 ${human.coverage.to} の ${human.coverage.days} 日分`,
+      human.provenance === "health-export"
+        ? "Apple Watch の睡眠記録（ローカル処理）"
+        : "サンプル・スケジュール（実データ未接続）",
+    coverageLabel: `${human.coverage_days} 泊分`,
   };
 }
 

@@ -12,12 +12,12 @@ const validCheck = {
 };
 
 const validHuman = {
-  version: 1,
+  version: 2,
   provenance: "health-export",
   generated_at: "2026-12-03T05:00:00.000Z",
-  coverage: { days: 84, from: "2026-09-11", to: "2026-12-03" },
-  hour_profile: Array.from({ length: 24 }, (_, hour) => ({ hour, observed: 80, asleep: 0.1, active: 0.2 })),
-  recent_24h: Array.from({ length: 24 }, (_, index) => ({ local_hour: index, state: "awake", confidence: 0.7 })),
+  coverage_days: 84,
+  sleep_window: { start: "01:10", end: "07:05" },
+  hour_profile: Array.from({ length: 24 }, (_, hour) => ({ hour, observed: 84, asleep: 0.1 })),
   withheld: ["心拍"],
 };
 
@@ -44,25 +44,26 @@ test("rejects negative probe latency", () => {
 test("accepts the published human contract", () => {
   const human = parseHumanFile(validHuman);
   assert.equal(human.hour_profile.length, 24);
-  assert.equal(human.recent_24h.length, 24);
+  assert.equal(human.sleep_window.start, "01:10");
+  assert.equal(human.coverage_days, 84);
 });
 
-test("rejects unknown top-level keys", () => {
-  assert.throws(() => parseHumanFile({ ...validHuman, sleep_records: [] }), ContractError);
+test("rejects unknown top-level keys such as a per-hour observed band", () => {
+  assert.throws(() => parseHumanFile({ ...validHuman, recent_24h: [] }), ContractError);
+});
+
+test("rejects behavior fields that would describe what he is doing", () => {
+  const hourProfile = validHuman.hour_profile.map((point, index) =>
+    index === 3 ? { ...point, active: 0.6 } : point,
+  );
+  assert.throws(() => parseHumanFile({ ...validHuman, hour_profile: hourProfile }), /not allowed/);
 });
 
 test("rejects raw health values hiding inside the profile", () => {
   const hourProfile = validHuman.hour_profile.map((point, index) =>
     index === 3 ? { ...point, heart_rate: 52 } : point,
   );
-  assert.throws(() => parseHumanFile({ ...validHuman, hour_profile: hourProfile }), /raw health data/);
-});
-
-test("rejects per-hour timestamps in the recent band", () => {
-  const recent = validHuman.recent_24h.map((entry, index) =>
-    index === 0 ? { ...entry, observed_at: "2026-12-03T05:00:00+09:00" } : entry,
-  );
-  assert.throws(() => parseHumanFile({ ...validHuman, recent_24h: recent }), ContractError);
+  assert.throws(() => parseHumanFile({ ...validHuman, hour_profile: hourProfile }), /not allowed/);
 });
 
 test("rejects a profile that is not exactly 24 hours", () => {
@@ -72,13 +73,20 @@ test("rejects a profile that is not exactly 24 hours", () => {
   );
 });
 
-test("rejects sleep and activity rates that sum above one", () => {
-  const hourProfile = validHuman.hour_profile.map((point, index) =>
-    index === 2 ? { ...point, asleep: 0.8, active: 0.5 } : point,
-  );
-  assert.throws(() => parseHumanFile({ ...validHuman, hour_profile: hourProfile }), ContractError);
+test("rejects malformed clock times and empty windows", () => {
+  assert.throws(() => parseHumanFile({ ...validHuman, sleep_window: { start: "25:00", end: "07:05" } }), ContractError);
+  assert.throws(() => parseHumanFile({ ...validHuman, sleep_window: { start: "7:05", end: "07:05" } }), ContractError);
+  assert.throws(() => parseHumanFile({ ...validHuman, sleep_window: { start: "07:05", end: "07:05" } }), ContractError);
 });
 
-test("rejects an unknown provenance", () => {
+test("rejects an unknown provenance and the old version", () => {
   assert.throws(() => parseHumanFile({ ...validHuman, provenance: "vibes" }), ContractError);
+  assert.throws(() => parseHumanFile({ ...validHuman, version: 1 }), ContractError);
+});
+
+test("rejects out-of-range probabilities", () => {
+  const hourProfile = validHuman.hour_profile.map((point, index) =>
+    index === 2 ? { ...point, asleep: 1.4 } : point,
+  );
+  assert.throws(() => parseHumanFile({ ...validHuman, hour_profile: hourProfile }), ContractError);
 });

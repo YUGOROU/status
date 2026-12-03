@@ -1,14 +1,15 @@
 ---
+import { CONTACTS } from "../data/contacts.mjs";
+
 interface Props {
   estimate: ReturnType<typeof import("../lib/human.mjs").estimateHuman>;
-  band: ReturnType<typeof import("../lib/human.mjs").recentBand>;
   freshness: ReturnType<typeof import("../lib/human.mjs").freshness>;
   withheld: string[];
 }
 
-const { estimate, band, freshness, withheld } = Astro.props;
+const { estimate, freshness, withheld } = Astro.props;
 const confidence = Math.round(estimate.confidence * 100);
-const awakePercent = Math.round(estimate.awakeProbability * 100);
+const sleepPercent = Math.round(estimate.sleepProbability * 100);
 const isSample = freshness.provenance !== "health-export";
 ---
 
@@ -18,7 +19,7 @@ const isSample = freshness.provenance !== "health-export";
       Yugo（人間）
       <span class="badge">ジョーク枠</span>
     </h2>
-    <p>Apple Watch の蓄積データから推定した生活リズム。リアルタイムではありません。</p>
+    <p>平均的な睡眠スケジュールだけを根拠にしています。今の行動は推定しません。</p>
   </div>
 
   <div class="human-top">
@@ -31,57 +32,57 @@ const isSample = freshness.provenance !== "health-export";
     </div>
     <div class="human-meta">
       <strong>{confidence}%</strong>
-      この時間帯（{estimate.hourLabel}）の推定確度
+      {estimate.state === "asleep" ? "この時間帯に眠っている割合" : "この時間帯に起きている割合"}
     </div>
   </div>
 
-  <div class="band" role="img" aria-label="直近24時間の推定状態">
-    {band.map((slot) => (
+  <div class="band" role="img" aria-label="平均的な睡眠スケジュール">
+    {estimate.schedule.map((slot) => (
       <span
         class={`band-cell tone-${slot.tone}`}
-        title={`${slot.hourLabel} — ${slot.state === "asleep" ? "睡眠" : slot.state === "active" ? "散歩" : slot.state === "awake" ? "起床" : "欠測"}（${Math.round(slot.confidence * 100)}%）`}
+        title={`${slot.hourLabel} — ${slot.state === "asleep" ? "睡眠時間帯" : slot.state === "awake" ? "起床時間帯" : "データなし"}（${Math.round(slot.confidence * 100)}%）`}
       ></span>
     ))}
   </div>
   <div class="band-scale">
-    <span>{band[0].hourLabel}</span>
-    <span>{band[Math.floor(band.length / 2)].hourLabel}</span>
-    <span>{band[band.length - 1].hourLabel}</span>
+    <span>00:00</span>
+    <span>12:00</span>
+    <span>23:00</span>
   </div>
   <div class="band-legend">
-    <span><i style="background: #8b95d8"></i>睡眠</span>
-    <span><i style="background: var(--ok)"></i>散歩</span>
-    <span><i style="background: color-mix(in srgb, var(--accent) 55%, var(--panel))"></i>起床</span>
-    <span><i style="background: var(--nodata)"></i>欠測</span>
+    <span><i style="background: #8b95d8"></i>睡眠時間帯</span>
+    <span><i style="background: color-mix(in srgb, var(--accent) 55%, var(--panel))"></i>起床時間帯</span>
+    <span><i style="background: var(--nodata)"></i>データなし</span>
+    <span>過去 {freshness.coverageLabel}の平均</span>
   </div>
 
   <dl class="human-grid">
     <div class="human-fact">
-      <dt>次の状態遷移</dt>
+      <dt>睡眠時間帯</dt>
       <dd>
-        {estimate.next ? `${estimate.next.label} に${estimate.next.stateLabel}の見込み` : "推定できません"}
-        {estimate.next && <small>あと {estimate.next.inHours} 時間</small>}
+        {estimate.windowLabel}
+        <small>平均（JST）</small>
       </dd>
     </div>
     <div class="human-fact">
-      <dt>起きている確率</dt>
+      <dt>平均睡眠時間</dt>
       <dd>
-        {awakePercent}%
-        <small>{estimate.hourLabel} の観測平均</small>
+        {estimate.durationLabel}
+        <small>就寝から起床までの平均</small>
       </dd>
     </div>
     <div class="human-fact">
-      <dt>定期メンテナンス</dt>
+      <dt>次の切り替わり</dt>
       <dd>
-        {estimate.maintenance ? estimate.maintenance.label : "なし"}
-        {estimate.maintenance && <small>睡眠 {estimate.maintenance.hours} 時間 / 日</small>}
+        {estimate.next ? `${estimate.next.clock} に${estimate.next.stateLabel}へ` : "推定できません"}
+        <small>スケジュール上の境目</small>
       </dd>
     </div>
     <div class="human-fact">
-      <dt>観測日数</dt>
+      <dt>この時間帯の睡眠確率</dt>
       <dd>
-        {freshness.coverageLabel}
-        <small>{estimate.observed} 日分の同時刻サンプル</small>
+        {sleepPercent}%
+        <small>{estimate.hourLabel} の平均</small>
       </dd>
     </div>
     <div class="human-fact">
@@ -101,10 +102,12 @@ const isSample = freshness.provenance !== "health-export";
   </dl>
 
   <p class="sla-note">
-    個人SLA 99.9%（{estimate.maintenance ? `${estimate.maintenance.label} の` : "夜間の"}定期メンテナンスを除く）。
+    個人SLA 99.9%（{estimate.windowLabel} の定期メンテナンスを除く）。
     これはジョークで、可用性を保証するものではありません。
   </p>
   <p class="sla-note">
-    公開していないもの: {withheld.join(" / ")}。
+    この欄は睡眠時間帯の平均だけを使います。外出・在宅・移動などの行動は推定しません。
+    連絡は <a href={`mailto:${CONTACTS.build.address}`}>{CONTACTS.build.address}</a> へ。
   </p>
+  <p class="sla-note">公開していないもの: {withheld.join(" / ")}。</p>
 </section>

@@ -5,20 +5,25 @@ yugoito.dev の公開ステータスページ。目的は2つ。
 1. 公開連絡窓口（`agent@yugoito.dev`）への到達性を、外部からの実測監視で示すこと
 2. 常駐Bot開発の実績として、稼働率とコールドスタートの推移を残すこと
 
-そこに「私の status」をジョーク枠として併設している。Apple Watch の蓄積データから
-生活リズムを推定し、「普段のスケジュールなら睡眠中」「この時間なら散歩中」と表示する。
+そこに「私の status」をジョーク枠として併設している。使うのは Apple Watch の睡眠記録から
+求めた**平均的な睡眠スケジュールだけ**で、「普段のスケジュールなら睡眠中」「起床時間帯」と表示する。
+外出・在宅・移動といった具体的な行動は推定しない。
+
+連絡先は用途で分ける。Bot の稼働・障害は `agent@yugoito.dev`、私の status とデータ経路は
+`build@yugoito.dev`。
 
 ## 構成
 
 ```
 src/lib/contract.mjs        公開データの契約と検証（ビルド時に契約違反を落とす）
 src/lib/uptime.mjs          稼働率・日別バケット・インシデント・百分位
-src/lib/human.mjs           生活リズムからの状態推定（ビルド時刻で推定）
+src/lib/human.mjs           睡眠スケジュールからの状態推定（ビルド時刻で推定）
+src/data/contacts.mjs       公開する連絡先（agent / build）
 src/data/targets.mjs        監視対象の定義
 scripts/probe.mjs           /healthz 等への実測 → data/probes.json へ追記
 scripts/aggregate-health.mjs Apple Watch 書き出し → data/human.json へ集計
 data/probes.json            実測値（Actions が10分ごとに追記）
-data/human.json             時間帯別確率と直近24時間の状態のみ
+data/human.json             平均睡眠時間帯と時間帯別の睡眠確率のみ
 ```
 
 表示は完全な静的サイト。`npm run build` の時点のデータで描画し、Actions が
@@ -38,22 +43,41 @@ data/human.json             時間帯別確率と直近24時間の状態のみ
 監視・稼働率・インシデント・グラフがそのまま適用される。それまでは
 yugoito.dev の質問回答Agent（`/healthz`）と静的サイトを実測している。
 
-## 生活リズムの推定とプライバシー
+## 睡眠スケジュールの推定とプライバシー
 
-公開するのは次の2つだけ。
+`data/human.json`（契約は `src/lib/contract.mjs` の v2）が持つのは次の3つだけ。
 
-- 時間帯（0–23時）ごとの睡眠確率・活動確率と観測日数
-- 直近24時間、1時間ごとの推定状態と確信度
+```json
+{
+  "version": 2,
+  "provenance": "health-export",
+  "generated_at": "2026-12-03T05:00:00.000Z",
+  "coverage_days": 84,
+  "sleep_window": { "start": "01:10", "end": "07:05" },
+  "hour_profile": [{ "hour": 0, "observed": 84, "asleep": 0.02 }],
+  "withheld": ["..."]
+}
+```
 
-公開しないもの（`data/human.json` の `withheld` と `src/lib/contract.mjs` が強制）:
+- 平均の就寝・起床時刻（円周平均。日をまたぐ時刻でも破綻しない）
+- 時間帯（0–23時）ごとの睡眠確率と、その母数になった泊数
+- 観測に使った泊数と鮮度
+
+公開しないもの（`withheld` に列挙し、`parseHumanFile()` が強制）:
 
 - 心拍・HRV・血中酸素などの生理指標
-- 歩数・移動距離・消費カロリーの生値
-- 日付ごとの睡眠時間や起床時刻
+- 歩数・移動距離・ワークアウトの記録
+- 日付ごとの就寝・起床時刻と睡眠時間
+- 外出・在宅・移動などの具体的な行動の推定
 - 位置情報・訪問履歴・端末識別子
 
-`parseHumanFile()` は未知のキーと生データらしきキー（`heart_rate`、`steps`、`latitude` など）を
-検出した時点で例外にする。集計スクリプトも書き込み前にこの検証を通す。
+集計スクリプトは睡眠記録（`HKCategoryTypeIdentifierSleepAnalysis` の Asleep 系）以外を
+パース段階で捨てる。歩数やワークアウトを読まないので、「散歩している」のような
+リアルタイムに近い行動推定は原理的に作れない。3時間未満の眠りは昼寝として平均から外し、
+90分以上空いた区間は別の眠りとして扱う（昼寝が夜の就寝時刻を汚さないようにする）。
+
+`parseHumanFile()` は未知のキーと、行動・生データらしきキー（`active`、`steps`、
+`heart_rate`、`latitude`、`recent_24h` など）を検出した時点で例外にする。
 
 ### 集計の実行
 
@@ -70,8 +94,9 @@ git add data/human.json && git commit -m "chore(human): refresh activity profile
 `export.zip` は `.gitignore` 済み。zip からは `unzip -p` で標準出力へ流し、行単位で解析する
 （生データをファイルとして複製しない）。心拍や歩数の生値は集計に使うだけで出力しない。
 
-推定はビルド時刻の JST 時と、時間帯別確率から行う。データが古くても「今」の推定は出るが、
-`最終集計` と `データの出所` を必ず併記する。
+推定はビルド時刻の JST 時と、睡眠確率から行う（50%以上なら睡眠時間帯）。データが古くても
+「今」の推定は出るが、`最終集計`・`データの出所`・`観測泊数` を必ず併記し、
+サンプルデータのときは「実データ未接続」と明示する。
 
 ## ローカル確認
 

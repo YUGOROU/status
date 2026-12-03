@@ -6,90 +6,120 @@ import { join } from "node:path";
 import { promisify } from "node:util";
 import test from "node:test";
 import {
-  addRecord,
-  classifyBucket,
+  addSleepRecord,
+  circularMeanClock,
+  clusterNights,
   createAccumulator,
   finalize,
-  localHourOf,
+  formatClock,
+  localSlotOf,
   parseHealthLine,
   sampleFile,
 } from "../scripts/aggregate-health.mjs";
 import { parseHumanFile } from "../src/lib/contract.mjs";
 
 const run = promisify(execFile);
+const NOW = new Date("2026-12-03T05:00:00.000Z");
 
-const sleepLine =
-  '<Record type="HKCategoryTypeIdentifierSleepAnalysis" sourceName="Watch" unit="" creationDate="2026-12-02 23:44:00 +0900" startDate="2026-12-02 23:30:00 +0900" endDate="2026-12-03 07:10:00 +0900" value="HKCategoryValueSleepAnalysisAsleepCore"/>';
-const stepsLine =
-  '<Record type="HKQuantityTypeIdentifierStepCount" sourceName="Watch" unit="count" creationDate="2026-12-02 15:00:00 +0900" startDate="2026-12-02 15:10:00 +0900" endDate="2026-12-02 15:20:00 +0900" value="412"/>';
-const heartLine =
-  '<Record type="HKQuantityTypeIdentifierHeartRate" sourceName="Watch" unit="count/min" creationDate="2026-12-02 15:00:00 +0900" startDate="2026-12-02 15:00:00 +0900" endDate="2026-12-02 15:00:00 +0900" value="63"/>';
-const workoutLine =
-  '<Workout workoutActivityType="HKWorkoutActivityTypeWalking" duration="32" durationUnit="min" startDate="2026-12-02 16:05:00 +0900" endDate="2026-12-02 16:37:00 +0900"/>';
+const sleepRecord = (start, end) =>
+  `<Record type="HKCategoryTypeIdentifierSleepAnalysis" sourceName="Watch" startDate="${start}" endDate="${end}" value="HKCategoryValueSleepAnalysisAsleepCore"/>`;
+const bedtime = "2026-12-02 23:40:00 +0900";
+const wakeTime = "2026-12-03 06:50:00 +0900";
 const header = '<?xml version="1.0"?><HealthData locale="ja_JP">';
 
-test("parses sleep, step and walking workout records", () => {
-  assert.equal(parseHealthLine(sleepLine)?.kind, "sleep");
-  assert.equal(parseHealthLine(stepsLine)?.kind, "steps");
-  assert.equal(parseHealthLine(stepsLine)?.amount, 412);
-  assert.equal(parseHealthLine(workoutLine)?.kind, "workout");
+test("reads sleep records and ignores every other record type", () => {
+  assert.deepEqual(parseHealthLine(sleepRecord(bedtime, wakeTime)), { start: bedtime, end: wakeTime });
+  // 歩数・心拍・ワークアウトは読まない（行動を推定しないため）
+  assert.equal(
+    parseHealthLine('<Record type="HKQuantityTypeIdentifierStepCount" startDate="2026-12-02 15:10:00 +0900" endDate="2026-12-02 15:20:00 +0900" value="412"/>'),
+    null,
+  );
+  assert.equal(
+    parseHealthLine('<Record type="HKQuantityTypeIdentifierHeartRate" startDate="2026-12-02 15:00:00 +0900" endDate="2026-12-02 15:00:00 +0900" value="63"/>'),
+    null,
+  );
+  assert.equal(
+    parseHealthLine('<Workout workoutActivityType="HKWorkoutActivityTypeWalking" startDate="2026-12-02 16:05:00 +0900" endDate="2026-12-02 16:37:00 +0900"/>'),
+    null,
+  );
+  // 在床のみ・覚醒は睡眠ではない
+  assert.equal(
+    parseHealthLine('<Record type="HKCategoryTypeIdentifierSleepAnalysis" startDate="2026-12-02 22:00:00 +0900" endDate="2026-12-02 23:00:00 +0900" value="HKCategoryValueSleepAnalysisInBed"/>'),
+    null,
+  );
 });
 
-test("ignores heart rate and other records that must never be published", () => {
-  assert.equal(parseHealthLine(heartLine), null);
-  assert.equal(parseHealthLine("<Record type=\"HKQuantityTypeIdentifierBodyMass\"/>"), null);
-  assert.equal(parseHealthLine("<ExportDate value=\"2026-12-03 08:00:00 +0900\"/>"), null);
-});
-
-test("reads the local hour from the export's own offset", () => {
-  const slot = localHourOf("2026-12-02 23:30:00 +0900");
+test("parses the export's own local offset", () => {
+  const slot = localSlotOf(bedtime);
   assert.equal(slot?.hour, 23);
+  assert.equal(slot?.minute, 40);
   assert.equal(slot?.day, "2026-12-02");
-  assert.equal(localHourOf("not a date"), null);
+  assert.equal(localSlotOf("nope"), null);
 });
 
-test("splits an overnight sleep interval across hour buckets", () => {
+test("groups a night across midnight and records its hours", () => {
   const accumulator = createAccumulator();
-  addRecord(accumulator, { kind: "sleep", start: "2026-12-02 23:30:00 +0900", end: "2026-12-03 01:00:00 +0900", amount: 0 });
-  const lateNight = accumulator.buckets.get("2026-12-02-23");
-  const afterMidnight = accumulator.buckets.get("2026-12-03-00");
-  assert.equal(lateNight?.sleepMs, 30 * 60_000);
-  assert.equal(afterMidnight?.sleepMs, 60 * 60_000);
-  assert.ok(accumulator.days.has("2026-12-03"));
+  addSleepRecord(accumulator, { start: bedtime, end: wakeTime });
+  const nights = clusterNights(accumulator);
+  assert.equal(nights.length, 1, "one night, not two");
+  const night = nights[0];
+  assert.equal(night.startMinute, 23 * 60 + 40);
+  assert.equal(night.endMinute, 6 * 60 + 50);
+  assert.deepEqual([...night.hours].sort((a, b) => a - b), [0, 1, 2, 3, 4, 5, 6, 23]);
 });
 
-test("classifies an hour from sleep and step evidence", () => {
-  assert.equal(classifyBucket(undefined).state, "unknown");
-  assert.equal(classifyBucket({ sleepMs: 40 * 60_000, steps: 0, walkMs: 0 }).state, "asleep");
-  assert.equal(classifyBucket({ sleepMs: 0, steps: 420, walkMs: 0 }).state, "active");
-  assert.equal(classifyBucket({ sleepMs: 0, steps: 0, walkMs: 12 * 60_000 }).state, "active");
-  assert.equal(classifyBucket({ sleepMs: 0, steps: 60, walkMs: 0 }).state, "awake");
-});
-
-test("produces a publishable file with no raw measurements", () => {
+test("merges staged sleep records of the same night", () => {
   const accumulator = createAccumulator();
-  addRecord(accumulator, { kind: "sleep", start: "2026-12-02 23:30:00 +0900", end: "2026-12-03 07:10:00 +0900", amount: 0 });
-  addRecord(accumulator, { kind: "steps", start: "2026-12-02 15:10:00 +0900", end: "2026-12-02 15:20:00 +0900", amount: 412 });
-  addRecord(accumulator, { kind: "workout", start: "2026-12-02 16:05:00 +0900", end: "2026-12-02 16:37:00 +0900", amount: 0 });
+  addSleepRecord(accumulator, { start: bedtime, end: "2026-12-03 02:00:00 +0900" });
+  addSleepRecord(accumulator, { start: "2026-12-03 02:30:00 +0900", end: wakeTime });
+  const nights = clusterNights(accumulator);
+  assert.equal(nights.length, 1);
+  const night = nights[0];
+  assert.equal(night.startMinute, 23 * 60 + 40);
+  assert.equal(night.endMinute, 6 * 60 + 50);
+});
 
-  const human = parseHumanFile(finalize(accumulator));
+test("averages clock times on a circle", () => {
+  assert.equal(circularMeanClock([23 * 60 + 50, 10]), 0);
+  assert.equal(formatClock(circularMeanClock([70, 70])), "01:10");
+  assert.equal(formatClock(0), "00:00");
+  assert.equal(formatClock(1440 + 70), "01:10");
+});
+
+test("publishes only the average sleep window and per-hour probability", () => {
+  const accumulator = createAccumulator();
+  addSleepRecord(accumulator, { start: bedtime, end: wakeTime });
+  addSleepRecord(accumulator, { start: "2026-12-01 00:10:00 +0900", end: "2026-12-01 06:40:00 +0900" });
+
+  const human = parseHumanFile(finalize(accumulator, NOW));
+  assert.equal(human.version, 2);
   assert.equal(human.provenance, "health-export");
-  assert.equal(human.hour_profile.length, 24);
-  assert.equal(human.recent_24h.length, 24);
-  assert.equal(human.coverage.days, 2);
-  assert.deepEqual(human.coverage.from, "2026-12-02");
-  assert.deepEqual(human.coverage.to, "2026-12-03");
+  assert.equal(human.coverage_days, 2);
+  assert.deepEqual(human.sleep_window, { start: "23:55", end: "06:45" });
+  assert.equal(human.hour_profile[3].asleep, 1);
+  assert.equal(human.hour_profile[15].asleep, 0);
 
   const serialized = JSON.stringify(human);
-  assert.doesNotMatch(serialized, /steps|sleepMs|heart|HKQuantity/);
-  assert.equal(human.hour_profile[23].asleep, 1);
-  assert.equal(human.hour_profile[16].active, 1);
+  assert.doesNotMatch(serialized, /steps|heart|active|recent|workout|duration/i);
 });
 
-test("the sample timetable is itself contract-valid and marked as sample", () => {
-  const human = parseHumanFile(sampleFile());
-  assert.equal(human.provenance, "sample-timetable");
-  assert.equal(human.hour_profile[3].asleep, 0.9);
+test("keeps an afternoon nap out of the night average", () => {
+  const accumulator = createAccumulator();
+  addSleepRecord(accumulator, { start: bedtime, end: wakeTime });
+  addSleepRecord(accumulator, { start: "2026-12-02 14:00:00 +0900", end: "2026-12-02 14:40:00 +0900" });
+  assert.equal(clusterNights(accumulator).length, 2, "a long gap is a separate sleep episode");
+
+  const human = parseHumanFile(finalize(accumulator, NOW));
+  assert.equal(human.coverage_days, 1);
+  assert.equal(human.hour_profile[14].asleep, 0);
+});
+
+test("the sample schedule is contract-valid and marked as sample", () => {
+  const human = parseHumanFile(sampleFile(NOW));
+  assert.equal(human.provenance, "sample-schedule");
+  assert.deepEqual(human.sleep_window, { start: "01:10", end: "07:05" });
+  assert.ok(human.hour_profile[3].asleep > 0.9);
+  assert.ok(human.hour_profile[15].asleep < 0.1);
 });
 
 test("the CLI reads an export.xml and writes only the aggregate", async () => {
@@ -98,7 +128,14 @@ test("the CLI reads an export.xml and writes only the aggregate", async () => {
   const outPath = join(dir, "human.json");
   await writeFile(
     xmlPath,
-    [header, sleepLine, stepsLine, heartLine, workoutLine, "</HealthData>"].join("\n"),
+    [
+      header,
+      sleepRecord(bedtime, "2026-12-03 02:00:00 +0900"),
+      '<Record type="HKQuantityTypeIdentifierStepCount" startDate="2026-12-02 15:10:00 +0900" endDate="2026-12-02 15:20:00 +0900" value="412"/>',
+      '<Record type="HKQuantityTypeIdentifierHeartRate" startDate="2026-12-02 15:00:00 +0900" endDate="2026-12-02 15:00:00 +0900" value="63"/>',
+      sleepRecord("2026-12-03 02:20:00 +0900", wakeTime),
+      "</HealthData>",
+    ].join("\n"),
     "utf8",
   );
 
@@ -109,13 +146,13 @@ test("the CLI reads an export.xml and writes only the aggregate", async () => {
   const written = await readFile(outPath, "utf8");
   const human = parseHumanFile(JSON.parse(written));
   assert.equal(human.provenance, "health-export");
-  assert.equal(human.coverage.days, 2);
-  assert.doesNotMatch(written, /63|412/);
+  assert.equal(human.coverage_days, 1);
+  assert.doesNotMatch(written, /412|63|steps/i);
 });
 
 test("the committed human.json satisfies the published contract", async () => {
   const raw = JSON.parse(await readFile(new URL("../data/human.json", import.meta.url), "utf8"));
   const human = parseHumanFile(raw);
   assert.equal(human.hour_profile.length, 24);
-  assert.ok(human.withheld.length > 0);
+  assert.ok(human.withheld.some((item) => item.includes("行動")));
 });

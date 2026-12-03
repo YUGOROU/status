@@ -4,7 +4,7 @@ import { dateLabel, formatDuration, timeLabel } from "../lib/uptime.mjs";
 interface Props {
   incidents: import("../lib/uptime.mjs").Incident[];
   targetNames: Record<string, string>;
-  maintenance: { label: string; hours: number } | null;
+  maintenance: { label: string; duration: string } | null;
 }
 
 const { incidents, targetNames, maintenance } = Astro.props;
@@ -54,7 +54,7 @@ const { incidents, targetNames, maintenance } = Astro.props;
           Yugo（人間）— 定期メンテナンス（睡眠）
         </div>
         <p class="incident-body">
-          生活リズムの推定上、この時間帯は応答しません。ジョーク枠のため実際のSLAではありません。
+          平均睡眠時間 {maintenance.duration}。この時間帯は応答しません。ジョーク枠のため実際のSLAではありません。
         </p>
       </div>
     </article>

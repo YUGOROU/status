@@ -19,7 +19,7 @@ import {
   timeLabel,
 } from "../lib/uptime.mjs";
 import { GROUP_LABELS, TARGETS } from "../data/targets.mjs";
-import { estimateHuman, freshness, recentBand } from "../lib/human.mjs";
+import { estimateHuman, freshness, windowMinutes } from "../lib/human.mjs";
 
 const now = new Date();
 const probes = parseProbeFile(probesJson);
@@ -32,8 +32,8 @@ const primary = summaries.find((summary) => summary.id === "research-agent") ?? 
 const latency = latencySeries(probes.checks, primary.id, { now, days: 30 });
 
 const estimate = estimateHuman(human, now);
-const band = recentBand(human);
 const fresh = freshness(human, now);
+const maintenance = { label: estimate.windowLabel, duration: estimate.durationLabel, minutes: windowMinutes(human.sleep_window) };
 
 const targetNames = Object.fromEntries(TARGETS.map((target) => [target.id, target.name]));
 const lastCheck = probes.checks.reduce((latest, check) => (Date.parse(check.at) > Date.parse(latest) ? check.at : latest), probes.checks[0]?.at ?? now.toISOString());
@@ -144,8 +144,8 @@ const groups = ["agents", "sites"] as const;
       <LatencyChart series={latency} slowMs={MONITOR.slowMs} />
     </section>
 
-    <HumanPanel estimate={estimate} band={band} freshness={fresh} withheld={human.withheld} />
+    <HumanPanel estimate={estimate} freshness={fresh} withheld={human.withheld} />
 
-    <IncidentList incidents={incidents} targetNames={targetNames} maintenance={estimate.maintenance} />
+    <IncidentList incidents={incidents} targetNames={targetNames} maintenance={maintenance} />
   </div>
 </StatusLayout>

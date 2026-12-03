@@ -1,22 +1,20 @@
 /**
  * 公開データの契約。ビルド時に検証し、契約違反はビルド失敗にする。
  *
- * probes.json  : 監視スクリプト（GitHub Actions cron）が追記する実測値。
- * human.json   : Mac 上で Apple Watch の書き出しを集計した結果。生データは含めない。
+ * probes.json : 監視スクリプト（GitHub Actions cron）が追記する実測値。
+ * human.json  : Mac 上で Apple Watch の書き出しを集計した「平均的な睡眠スケジュール」。
  *
- * human.json の公開範囲は意図的に狭い。時間帯別の確率と直近24時間の状態だけを持ち、
- * 日付別の記録・心拍・歩数・睡眠時間・座標・端末情報は決して書き出さない。
- * assertHumanFile() がその不変条件を実行時に強制する。
+ * human.json の公開範囲は意図的に狭い。睡眠時間帯の平均と、時間帯ごとの睡眠確率だけを持つ。
+ * 日付別の記録・心拍・歩数・睡眠時間の生値・座標・端末情報は持たない。
+ * 「今なにをしているか」も持たない（ビルド時刻と睡眠スケジュールから推定するだけ）。
  */
 
 /** @typedef {{ target: string, at: string, ok: boolean, status: number | null, ms: number | null, detail?: string }} ProbeCheck */
 /** @typedef {{ version: number, interval_minutes: number, checks: ProbeCheck[] }} ProbeFile */
-/** @typedef {{ hour: number, observed: number, asleep: number, active: number }} HourProfilePoint */
-/** @typedef {{ local_hour: number, state: HumanState, confidence: number }} RecentHour */
-/** @typedef {{ days: number, from: string, to: string }} Coverage */
-/** @typedef {{ version: number, provenance: HumanProvenance, generated_at: string, coverage: Coverage, hour_profile: HourProfilePoint[], recent_24h: RecentHour[], withheld: string[] }} HumanFile */
-/** @typedef {"asleep" | "active" | "awake" | "unknown"} HumanState */
-/** @typedef {"health-export" | "sample-timetable"} HumanProvenance */
+/** @typedef {{ hour: number, observed: number, asleep: number }} HourSleepPoint */
+/** @typedef {{ start: string, end: string }} SleepWindow */
+/** @typedef {{ version: number, provenance: HumanProvenance, generated_at: string, coverage_days: number, sleep_window: SleepWindow, hour_profile: HourSleepPoint[], withheld: string[] }} HumanFile */
+/** @typedef {"health-export" | "sample-schedule"} HumanProvenance */
 
 export class ContractError extends Error {
   /** @param {string} message */
@@ -26,11 +24,20 @@ export class ContractError extends Error {
   }
 }
 
-export const HUMAN_STATES = /** @type {const} */ (["asleep", "active", "awake", "unknown"]);
-const PROVENANCES = /** @type {const} */ (["health-export", "sample-timetable"]);
+const PROVENANCES = /** @type {const} */ (["health-export", "sample-schedule"]);
+const CLOCK = /^([01]\d|2[0-3]):[0-5]\d$/;
+const HUMAN_TOP_LEVEL = new Set([
+  "version",
+  "provenance",
+  "generated_at",
+  "coverage_days",
+  "sleep_window",
+  "hour_profile",
+  "withheld",
+]);
 
 /** 心拍・歩数・座標など、公開しない値を示す名前。集計 JSON に現れたら失敗させる。 */
-const FORBIDDEN_KEY = /(heart|hrv|steps?|cadence|distance|latitude|longitude|coordinate|altitude|weight|body|device|serial|uuid|sleep_seconds|calorie|temperature|spo2|oxygen|blood)/i;
+const FORBIDDEN_KEY = /(heart|hrv|steps?|cadence|distance|latitude|longitude|coordinate|altitude|weight|body|device|serial|uuid|sleep_seconds|duration|calorie|temperature|spo2|oxygen|blood|workout|active|recent)/i;
 
 /**
  * Apple ヘルスケアの書き出し形式 "2026-12-02 23:45:00 +0900" を分解する。
@@ -73,9 +80,9 @@ function assertIsoDate(value, label) {
  * @param {unknown} value
  * @param {string} label
  */
-function assertDay(value, label) {
-  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
-    throw new ContractError(`${label} must be a YYYY-MM-DD day`);
+function assertClock(value, label) {
+  if (typeof value !== "string" || !CLOCK.test(value)) {
+    throw new ContractError(`${label} must be a HH:MM clock time`);
   }
 }
 
@@ -90,7 +97,7 @@ function assertProbability(value, label) {
 }
 
 /**
- * 再帰的に禁止キーを探す。集計ファイルに生の測定値が紛れ込むのを防ぐ最後の砦。
+ * 再帰的に禁止キーを探す。行動や生の測定値が紛れ込むのを防ぐ最後の砦。
  * @param {unknown} value
  * @param {string} path
  */
@@ -102,7 +109,7 @@ function assertNoRawHealthData(value, path = "$") {
   if (typeof value !== "object" || value === null) return;
   for (const [key, nested] of Object.entries(value)) {
     if (FORBIDDEN_KEY.test(key)) {
-      throw new ContractError(`${path}.${key} looks like raw health data; it must not be published`);
+      throw new ContractError(`${path}.${key} is not allowed: the status page publishes only the average sleep schedule`);
     }
     assertNoRawHealthData(nested, `${path}.${key}`);
   }
@@ -154,89 +161,65 @@ export function parseProbeFile(raw) {
  */
 export function parseHumanFile(raw) {
   assertObject(raw);
-  const allowedTopLevel = new Set(["version", "provenance", "generated_at", "coverage", "hour_profile", "recent_24h", "withheld"]);
   for (const key of Object.keys(raw)) {
-    if (!allowedTopLevel.has(key)) throw new ContractError(`human.${key} is not part of the published contract`);
+    if (!HUMAN_TOP_LEVEL.has(key)) {
+      throw new ContractError(`human.${key} is not part of the published contract`);
+    }
   }
   assertNoRawHealthData(raw);
-  if (raw.version !== 1) throw new ContractError("human.version must be 1");
+  if (raw.version !== 2) throw new ContractError("human.version must be 2");
   if (!PROVENANCES.includes(/** @type {any} */ (raw.provenance))) {
     throw new ContractError(`human.provenance must be one of ${PROVENANCES.join(", ")}`);
   }
   assertIsoDate(raw.generated_at, "human.generated_at");
-
-  assertObject(raw.coverage);
-  const coverage = raw.coverage;
-  if (typeof coverage.days !== "number" || !Number.isInteger(coverage.days) || coverage.days < 0) {
-    throw new ContractError("human.coverage.days must be a non-negative integer");
+  if (typeof raw.coverage_days !== "number" || !Number.isInteger(raw.coverage_days) || raw.coverage_days < 0) {
+    throw new ContractError("human.coverage_days must be a non-negative integer");
   }
-  assertDay(coverage.from, "human.coverage.from");
-  assertDay(coverage.to, "human.coverage.to");
+
+  assertObject(raw.sleep_window);
+  assertClock(raw.sleep_window.start, "human.sleep_window.start");
+  assertClock(raw.sleep_window.end, "human.sleep_window.end");
+  if (raw.sleep_window.start === raw.sleep_window.end) {
+    throw new ContractError("human.sleep_window must span a non-zero interval");
+  }
 
   if (!Array.isArray(raw.hour_profile) || raw.hour_profile.length !== 24) {
     throw new ContractError("human.hour_profile must have exactly 24 entries");
   }
   const hourProfile = raw.hour_profile.map((point, index) => {
     assertObject(point);
-    if (point.hour !== index) throw new ContractError(`human.hour_profile[${index}].hour must be ${index}`);
-    if (typeof point.observed !== "number" || !Number.isInteger(point.observed) || point.observed < 0) {
-      throw new ContractError(`human.hour_profile[${index}].observed must be a non-negative integer`);
-    }
-    assertProbability(point.asleep, `human.hour_profile[${index}].asleep`);
-    assertProbability(point.active, `human.hour_profile[${index}].active`);
-    const asleep = /** @type {number} */ (point.asleep);
-    const active = /** @type {number} */ (point.active);
-    if (asleep + active > 1.0001) {
-      throw new ContractError(`human.hour_profile[${index}] rates must sum to at most 1`);
-    }
-    return /** @type {HourProfilePoint} */ ({
-      hour: index,
-      observed: /** @type {number} */ (point.observed),
-      asleep,
-      active,
-    });
-  });
-
-  if (!Array.isArray(raw.recent_24h)) throw new ContractError("human.recent_24h must be an array");
-  const recent = raw.recent_24h.map((entry, index) => {
-    assertObject(entry);
-    const where = `human.recent_24h[${index}]`;
-    const keys = Object.keys(entry);
-    for (const key of keys) {
-      if (!["local_hour", "state", "confidence"].includes(key)) {
+    const where = `human.hour_profile[${index}]`;
+    for (const key of Object.keys(point)) {
+      if (!["hour", "observed", "asleep"].includes(key)) {
         throw new ContractError(`${where}.${key} is not part of the published contract`);
       }
     }
-    if (typeof entry.local_hour !== "number" || !Number.isInteger(entry.local_hour) || entry.local_hour < 0 || entry.local_hour > 23) {
-      throw new ContractError(`${where}.local_hour must be an integer 0-23`);
+    if (point.hour !== index) throw new ContractError(`${where}.hour must be ${index}`);
+    if (typeof point.observed !== "number" || !Number.isInteger(point.observed) || point.observed < 0) {
+      throw new ContractError(`${where}.observed must be a non-negative integer`);
     }
-    if (!HUMAN_STATES.includes(/** @type {any} */ (entry.state))) {
-      throw new ContractError(`${where}.state must be one of ${HUMAN_STATES.join(", ")}`);
-    }
-    assertProbability(entry.confidence, `${where}.confidence`);
-    return /** @type {RecentHour} */ ({
-      local_hour: /** @type {number} */ (entry.local_hour),
-      state: /** @type {HumanState} */ (entry.state),
-      confidence: /** @type {number} */ (entry.confidence),
+    assertProbability(point.asleep, `${where}.asleep`);
+    return /** @type {HourSleepPoint} */ ({
+      hour: index,
+      observed: /** @type {number} */ (point.observed),
+      asleep: /** @type {number} */ (point.asleep),
     });
   });
-  if (recent.length !== 24) throw new ContractError("human.recent_24h must cover exactly 24 hours");
 
   if (!Array.isArray(raw.withheld) || raw.withheld.some((item) => typeof item !== "string")) {
     throw new ContractError("human.withheld must be an array of strings");
   }
 
   return {
-    version: 1,
+    version: 2,
     provenance: /** @type {HumanProvenance} */ (raw.provenance),
     generated_at: /** @type {string} */ (raw.generated_at),
-    coverage: {
-      days: /** @type {number} */ (coverage.days),
-      from: /** @type {string} */ (coverage.from),
-      to: /** @type {string} */ (coverage.to),
+    coverage_days: /** @type {number} */ (raw.coverage_days),
+    sleep_window: {
+      start: /** @type {string} */ (raw.sleep_window.start),
+      end: /** @type {string} */ (raw.sleep_window.end),
     },
     hour_profile: hourProfile,
-    recent_24h: recent,
     withheld: /** @type {string[]} */ (raw.withheld),
   };
 }

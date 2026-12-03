@@ -1,103 +1,108 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { estimateHuman, freshness, recentBand } from "../src/lib/human.mjs";
+import {
+  estimateHuman,
+  formatDuration,
+  freshness,
+  minutesOf,
+  scheduleBand,
+  windowMinutes,
+} from "../src/lib/human.mjs";
 
-/** @param {Partial<Record<number, { asleep?: number, active?: number, observed?: number }>>} overrides */
-function profile(overrides) {
-  return Array.from({ length: 24 }, (_, hour) => {
-    const override = overrides[hour];
-    const asleep = override?.asleep ?? 0.02;
-    const active = override?.active ?? 0.1;
-    return { hour, observed: override?.observed ?? 80, asleep, active };
-  });
-}
-
-const sleepAtNight = {
-  0: { asleep: 0.92 },
-  1: { asleep: 0.96 },
-  2: { asleep: 0.97 },
-  3: { asleep: 0.98 },
-  4: { asleep: 0.97 },
-  5: { asleep: 0.95 },
-  6: { asleep: 0.8 },
-  7: { asleep: 0.3, active: 0.45 },
-  16: { asleep: 0.05, active: 0.6 },
-};
-
-/** @param {Partial<Record<number, { asleep?: number, active?: number, observed?: number }>>} overrides */
-function human(overrides = sleepAtNight) {
+/**
+ * 睡眠時間帯 01:10–07:05 の平均スケジュール（サンプルと同じ形）。
+ * @param {Partial<Record<number, number>>} [overrides] 時刻 → 睡眠確率
+ */
+function human(overrides = {}) {
   return {
-    version: 1,
+    version: 2,
     provenance: "health-export",
     generated_at: "2026-12-01T00:00:00.000Z",
-    coverage: { days: 84, from: "2026-09-01", to: "2026-11-30" },
-    hour_profile: profile(overrides),
-    recent_24h: Array.from({ length: 24 }, (_, index) => ({
-      local_hour: index,
-      state: overrides[index]?.asleep && overrides[index].asleep > 0.6 ? "asleep" : "awake",
-      confidence: 0.8,
+    coverage_days: 84,
+    sleep_window: { start: "01:10", end: "07:05" },
+    hour_profile: Array.from({ length: 24 }, (_, hour) => ({
+      hour,
+      observed: 84,
+      asleep: overrides[hour] ?? (hour >= 1 && hour <= 6 ? 0.94 : 0.02),
     })),
     withheld: ["心拍"],
   };
 }
 
-test("estimates sleep during the habitual sleep window in JST", () => {
+test("reports sleep inside the average sleep window", () => {
   // 2026-12-03 03:30 JST
   const estimate = estimateHuman(human(), new Date("2026-12-02T18:30:00.000Z"));
   assert.equal(estimate.hour, 3);
   assert.equal(estimate.state, "asleep");
-  assert.equal(estimate.label, "推定: 睡眠中");
+  assert.equal(estimate.label, "普段のスケジュールでは睡眠中");
   assert.ok(estimate.confidence > 0.9);
 });
 
-test("estimates an awake state outside the sleep window", () => {
+test("reports an awake schedule outside the sleep window", () => {
   // 2026-12-03 14:00 JST
   const estimate = estimateHuman(human(), new Date("2026-12-03T05:00:00.000Z"));
   assert.equal(estimate.state, "awake");
   assert.equal(estimate.hourLabel, "14:00");
+  assert.equal(estimate.label, "普段のスケジュールでは起床時間帯");
 });
 
-test("estimates walking when activity dominates", () => {
-  const estimate = estimateHuman(human({ 16: { asleep: 0.05, active: 0.62 } }), new Date("2026-12-03T07:10:00.000Z"));
-  assert.equal(estimate.hour, 16);
-  assert.equal(estimate.state, "active");
-  assert.equal(estimate.label, "推定: 散歩中");
+test("never claims a specific activity", () => {
+  const estimate = estimateHuman(human(), new Date("2026-12-03T07:10:00.000Z"));
+  const copy = JSON.stringify(estimate);
+  assert.doesNotMatch(copy, /散歩|外出|在宅|移動|away|walking/i);
+  assert.deepEqual(Object.keys(estimate).includes("profile"), false);
 });
 
-test("reports the next state change and how far away it is", () => {
-  const estimate = estimateHuman(human(), new Date("2026-12-02T18:30:00.000Z"));
-  assert.equal(estimate.next?.hour, 7);
-  assert.equal(estimate.next?.state, "active");
-  assert.equal(estimate.next?.inHours, 4);
+test("points at the schedule boundary for the next change", () => {
+  const asleep = estimateHuman(human(), new Date("2026-12-02T18:30:00.000Z"));
+  assert.deepEqual(asleep.next, { clock: "07:05", state: "awake", stateLabel: "起床時間帯" });
+
+  const awake = estimateHuman(human(), new Date("2026-12-03T05:00:00.000Z"));
+  assert.deepEqual(awake.next, { clock: "01:10", state: "asleep", stateLabel: "睡眠時間帯" });
 });
 
-test("derives a nightly maintenance window from the profile", () => {
-  const estimate = estimateHuman(human(), new Date("2026-12-02T18:30:00.000Z"));
-  assert.equal(estimate.maintenance?.label, "00:00–07:00");
-  assert.equal(estimate.maintenance?.hours, 7);
+test("handles a window that crosses midnight", () => {
+  const window = { start: "23:30", end: "06:30" };
+  assert.equal(windowMinutes(window), 420);
+  assert.equal(formatDuration(420), "7時間");
+  assert.equal(formatDuration(85), "1時間25分");
+  assert.equal(formatDuration(40), "40分");
+  assert.equal(minutesOf("01:10"), 70);
 });
 
-test("returns unknown for hours without observations", () => {
-  const estimate = estimateHuman(human({ 9: { observed: 0, asleep: 0, active: 0 } }), new Date("2026-12-03T00:30:00.000Z"));
-  assert.equal(estimate.state, "unknown");
-  assert.equal(estimate.confidence, 0);
-});
-
-test("exposes the last 24 hours as a band with tones", () => {
-  const band = recentBand(human());
+test("builds a 24 hour band from the average schedule", () => {
+  const band = scheduleBand(human());
   assert.equal(band.length, 24);
   assert.equal(band[3].tone, "asleep");
   assert.equal(band[3].hourLabel, "03:00");
-  assert.equal(band[9].tone, "awake");
+  assert.equal(band[14].tone, "awake");
+  assert.ok(band[14].confidence > 0.9);
+});
+
+test("returns unknown when the hour has no observations", () => {
+  const estimate = estimateHuman(human({ 9: 0 }), new Date("2026-12-03T00:30:00.000Z"));
+  const noData = { ...human(), hour_profile: human().hour_profile.map((point) => point.hour === 9 ? { ...point, observed: 0 } : point) };
+  const unknown = estimateHuman(noData, new Date("2026-12-03T00:30:00.000Z"));
+  assert.equal(unknown.state, "unknown");
+  assert.equal(unknown.confidence, 0);
+  assert.equal(unknown.next, null);
+  assert.equal(estimate.state, "awake");
+});
+
+test("surfaces window and duration labels for the panel", () => {
+  const estimate = estimateHuman(human(), new Date("2026-12-02T18:30:00.000Z"));
+  assert.equal(estimate.windowLabel, "01:10–07:05");
+  assert.equal(estimate.durationLabel, "5時間55分");
+  assert.equal(estimate.sleepProbability, 0.94);
 });
 
 test("flags stale aggregation and sample provenance", () => {
-  const stale = freshness({ ...human(), provenance: "sample-timetable" }, new Date("2027-02-01T00:00:00.000Z"));
+  const stale = freshness({ ...human(), provenance: "sample-schedule" }, new Date("2027-02-01T00:00:00.000Z"));
   assert.equal(stale.stale, true);
   assert.equal(stale.provenanceLabel, "サンプル・スケジュール（実データ未接続）");
-  assert.match(stale.generatedLabel, /JST$/);
+  assert.equal(stale.coverageLabel, "84 泊分");
 
   const fresh = freshness(human(), new Date("2026-12-01T02:00:00.000Z"));
   assert.equal(fresh.stale, false);
-  assert.equal(fresh.provenanceLabel, "Apple Watch 集計（ローカル処理）");
+  assert.equal(fresh.provenanceLabel, "Apple Watch の睡眠記録（ローカル処理）");
 });

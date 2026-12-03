@@ -1,4 +1,6 @@
 ---
+import { CONTACTS } from "../data/contacts.mjs";
+
 interface Props {
   title: string;
   description: string;
@@ -41,7 +43,7 @@ const { title, description } = Astro.props;
         <div class="head-meta">
           <span class="live-dot" aria-hidden="true"></span>
           <span><slot name="head-meta" /></span>
-          <a class="head-cta" href="mailto:agent@yugoito.dev">連絡する</a>
+          <a class="head-cta" href={`mailto:${CONTACTS.agent.address}`}>連絡する</a>
         </div>
       </div>
     </header>
@@ -63,7 +65,8 @@ const { title, description } = Astro.props;
           <div>
             <h3>連絡先</h3>
             <p>
-              エージェントへの連絡は <a href="mailto:agent@yugoito.dev">agent@yugoito.dev</a> へ。
+              Bot の稼働・障害は <a href={`mailto:${CONTACTS.agent.address}`}>{CONTACTS.agent.address}</a>、
+              私の status とビルドは <a href={`mailto:${CONTACTS.build.address}`}>{CONTACTS.build.address}</a> へ。
               サイト本体は <a href="https://yugoito.dev/">yugoito.dev</a>。
             </p>
           </div>
