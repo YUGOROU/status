@@ -1,132 +1,132 @@
 {
   "version": 2,
-  "provenance": "sample-schedule",
-  "generated_at": "2026-12-03T06:39:35.590Z",
-  "coverage_days": 84,
+  "provenance": "health-export",
+  "generated_at": "2026-12-03T07:00:56.879Z",
+  "coverage_days": 358,
   "sleep_window": {
-    "start": "01:10",
-    "end": "07:05"
+    "start": "00:10",
+    "end": "07:20"
   },
   "hour_profile": [
     {
       "hour": 0,
-      "observed": 84,
-      "asleep": 0.02
+      "observed": 358,
+      "asleep": 0.73
     },
     {
       "hour": 1,
-      "observed": 84,
-      "asleep": 0.18
+      "observed": 358,
+      "asleep": 0.9
     },
     {
       "hour": 2,
-      "observed": 84,
-      "asleep": 0.94
+      "observed": 358,
+      "asleep": 0.97
     },
     {
       "hour": 3,
-      "observed": 84,
-      "asleep": 0.94
+      "observed": 358,
+      "asleep": 0.98
     },
     {
       "hour": 4,
-      "observed": 84,
-      "asleep": 0.94
+      "observed": 358,
+      "asleep": 0.97
     },
     {
       "hour": 5,
-      "observed": 84,
-      "asleep": 0.94
+      "observed": 358,
+      "asleep": 0.97
     },
     {
       "hour": 6,
-      "observed": 84,
-      "asleep": 0.94
+      "observed": 358,
+      "asleep": 0.91
     },
     {
       "hour": 7,
-      "observed": 84,
-      "asleep": 0.72
+      "observed": 358,
+      "asleep": 0.64
     },
     {
       "hour": 8,
-      "observed": 84,
-      "asleep": 0.02
+      "observed": 358,
+      "asleep": 0.2
     },
     {
       "hour": 9,
-      "observed": 84,
-      "asleep": 0.02
+      "observed": 358,
+      "asleep": 0.05
     },
     {
       "hour": 10,
-      "observed": 84,
+      "observed": 358,
       "asleep": 0.02
     },
     {
       "hour": 11,
-      "observed": 84,
-      "asleep": 0.02
+      "observed": 358,
+      "asleep": 0.01
     },
     {
       "hour": 12,
-      "observed": 84,
-      "asleep": 0.02
+      "observed": 358,
+      "asleep": 0.01
     },
     {
       "hour": 13,
-      "observed": 84,
-      "asleep": 0.02
+      "observed": 358,
+      "asleep": 0.01
     },
     {
       "hour": 14,
-      "observed": 84,
-      "asleep": 0.02
+      "observed": 358,
+      "asleep": 0.01
     },
     {
       "hour": 15,
-      "observed": 84,
-      "asleep": 0.02
+      "observed": 358,
+      "asleep": 0.01
     },
     {
       "hour": 16,
-      "observed": 84,
-      "asleep": 0.02
+      "observed": 358,
+      "asleep": 0.01
     },
     {
       "hour": 17,
-      "observed": 84,
-      "asleep": 0.02
+      "observed": 358,
+      "asleep": 0.01
     },
     {
       "hour": 18,
-      "observed": 84,
-      "asleep": 0.02
+      "observed": 358,
+      "asleep": 0.01
     },
     {
       "hour": 19,
-      "observed": 84,
+      "observed": 358,
       "asleep": 0.02
     },
     {
       "hour": 20,
-      "observed": 84,
-      "asleep": 0.02
+      "observed": 358,
+      "asleep": 0.03
     },
     {
       "hour": 21,
-      "observed": 84,
-      "asleep": 0.02
+      "observed": 358,
+      "asleep": 0.05
     },
     {
       "hour": 22,
-      "observed": 84,
-      "asleep": 0.02
+      "observed": 358,
+      "asleep": 0.14
     },
     {
       "hour": 23,
-      "observed": 84,
-      "asleep": 0.02
+      "observed": 358,
+      "asleep": 0.42
     }
   ],
   "withheld": [

@@ -294,10 +294,18 @@ async function main() {
   const args = process.argv.slice(2);
   const outIndex = args.indexOf("--out");
   const out = outIndex >= 0 ? args[outIndex + 1] : new URL("../data/human.json", import.meta.url).pathname;
-  const input = args.find((arg, index) => !arg.startsWith("--") && index !== outIndex + 1);
+  const sample = args.includes("--sample");
+  const input = args.find((arg, index) => !arg.startsWith("--") && !(outIndex >= 0 && index === outIndex + 1));
+
+  if (!sample && input === undefined) {
+    console.error("usage: node scripts/aggregate-health.mjs <export.zip|export.xml> [--out data/human.json]");
+    console.error("       node scripts/aggregate-health.mjs --sample");
+    process.exitCode = 1;
+    return;
+  }
 
   let raw;
-  if (args.includes("--sample") || input === undefined) {
+  if (input === undefined) {
     raw = sampleFile();
     console.log("sample schedule selected (provenance=sample-schedule)");
   } else {

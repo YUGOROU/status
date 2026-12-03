@@ -52,9 +52,9 @@ yugoito.dev の質問回答Agent（`/healthz`）と静的サイトを実測し�
   "version": 2,
   "provenance": "health-export",
   "generated_at": "2026-12-03T05:00:00.000Z",
-  "coverage_days": 84,
-  "sleep_window": { "start": "01:10", "end": "07:05" },
-  "hour_profile": [{ "hour": 0, "observed": 84, "asleep": 0.02 }],
+  "coverage_days": 358,
+  "sleep_window": { "start": "00:10", "end": "07:20" },
+  "hour_profile": [{ "hour": 0, "observed": 358, "asleep": 0.73 }],
   "withheld": ["..."]
 }
 ```
@@ -85,11 +85,14 @@ yugoito.dev の質問回答Agent（`/healthz`）と静的サイトを実測し�
 # iPhone のヘルスケア → 書き出し → export.zip を Mac に置く
 node scripts/aggregate-health.mjs ~/Downloads/export.zip
 
-# 実データ未接続のサンプルで UI を確認する
+# 実データ未接続のサンプルで UI を確認する（明示的に --sample を渡す）
 node scripts/aggregate-health.mjs --sample
 
-git add data/human.json && git commit -m "chore(human): refresh activity profile"
+git add data/human.json && git commit -m "chore(human): refresh sleep schedule"
 ```
+
+直近の実データでは 10,012 件の睡眠記録から 358 泊分を採用し、睡眠時間帯は 00:10–07:20
+になった。`sleep records` と `nights used` の件数は実行ログに出る。
 
 `export.zip` は `.gitignore` 済み。zip からは `unzip -p` で標準出力へ流し、行単位で解析する
 （生データをファイルとして複製しない）。心拍や歩数の生値は集計に使うだけで出力しない。

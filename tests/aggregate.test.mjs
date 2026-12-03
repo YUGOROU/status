@@ -150,6 +150,13 @@ test("the CLI reads an export.xml and writes only the aggregate", async () => {
   assert.doesNotMatch(written, /412|63|steps/i);
 });
 
+test("the CLI refuses to run without an export path or --sample", async () => {
+  await assert.rejects(
+    run(process.execPath, ["scripts/aggregate-health.mjs"], { cwd: new URL("..", import.meta.url).pathname }),
+    (error) => error.code === 1 && /usage:/.test(error.stderr),
+  );
+});
+
 test("the committed human.json satisfies the published contract", async () => {
   const raw = JSON.parse(await readFile(new URL("../data/human.json", import.meta.url), "utf8"));
   const human = parseHumanFile(raw);
