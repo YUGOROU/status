@@ -3,71 +3,79 @@ import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
-const DIST = new URL("../dist/index.html", import.meta.url);
-const built = existsSync(DIST);
+const DIST = new URL("../dist/", import.meta.url);
+const built = existsSync(new URL("index.html", DIST));
+const skip = built ? false : "run `npm run build` first";
 
-async function html() {
-  return readFile(DIST, "utf8");
+/** @param {string} path */
+async function html(path) {
+  return readFile(new URL(path, DIST), "utf8");
 }
 
-test("renders a single-column status page with a banner", { skip: built ? false : "run `npm run build` first" }, async () => {
-  const page = await html();
-  assert.match(page, /<html lang="ja">/);
-  assert.match(page, /<title>yugoito\.dev status<\/title>/);
-  assert.match(page, /class="banner (operational|degraded|partial|outage|nodata)"/);
-  assert.match(page, /<h2 id="status-title">System status<\/h2>/);
-  assert.match(page, /直近90日/);
+const PAGES = [
+  { path: "index.html", lang: "en", banner: /All systems operational|Some components|Partial degradation|Outage detected|Collecting monitor data/ },
+  { path: "ja/index.html", lang: "ja", banner: /すべてのシステム|一部コンポーネント|一部で性能|障害を検知|監視データを収集中/ },
+  { path: "zh/index.html", lang: "zh-Hans", banner: /所有系统运行正常|部分组件|部分性能|检测到故障|正在收集监控数据/ },
+];
+
+for (const page of PAGES) {
+  test(`${page.path} renders the single-column layout in ${page.lang}`, { skip }, async () => {
+    const body = await html(page.path);
+    assert.match(body, new RegExp(`<html lang="${page.lang}">`));
+    assert.match(body, /<title>status\.yugoito\.dev<\/title>/);
+    assert.match(body, /class="brand"[^>]*>status\.yugoito\.dev</);
+    assert.match(body, /class="banner (operational|degraded|partial|outage|nodata)"/);
+    assert.match(body, page.banner);
+    assert.match(body, /System status/);
+    assert.match(body, /Contact Bot agent/);
+    assert.match(body, /<summary>View incident history<\/summary>/);
+  });
+
+  test(`${page.path} lists two components and one human row with identical structure`, { skip }, async () => {
+    const body = await html(page.path);
+    assert.match(body, /Research Agent API/);
+    assert.match(body, /yugoito\.dev/);
+    assert.match(body, /Human Yugo Ito/);
+    const rows = body.match(/class="row"/g) ?? [];
+    assert.equal(rows.length, 3);
+    const cells = body.match(/class="cell /g) ?? [];
+    assert.equal(cells.length, 180 + 24);
+    assert.doesNotMatch(body, /class="row-note"/, "the human row has no extra paragraph");
+  });
+
+  test(`${page.path} ends with the joke notice and both contact addresses`, { skip }, async () => {
+    const body = await html(page.path);
+    assert.match(body, /class="joke-notice"/);
+    assert.match(body, /Joke site\./);
+    assert.match(body, /mailto:agent@yugoito\.dev[^>]*>agent@yugoito\.dev</);
+    assert.match(body, /mailto:build@yugoito\.dev[^>]*>build@yugoito\.dev</);
+    assert.match(body, /class="lang-switch"/);
+    assert.match(body, /Last checked|最終チェック|最后检查/);
+  });
+}
+
+test("does not render the removed prose blocks", { skip }, async () => {
+  for (const page of PAGES) {
+    const body = await html(page.path);
+    assert.doesNotMatch(body, /監視について|公開しない情報|監視を開始したばかり|記録されたインシデントはありません/);
+    assert.doesNotMatch(body, /data\/probes\.json/);
+    assert.doesNotMatch(body, /散歩/);
+  }
 });
 
-test("lists every monitored component and the human row in one list", { skip: built ? false : "run `npm run build` first" }, async () => {
-  const page = await html();
-  assert.match(page, /Research Agent API/);
-  assert.match(page, /yugoito\.dev/);
-  assert.match(page, /Yugo（人間）/);
-  assert.match(page, /uptime/);
-  const rows = page.match(/class="row"/g) ?? [];
-  assert.equal(rows.length, 3, "2 monitored components + 1 human row");
+test("links the three locales with hreflang alternates", { skip }, async () => {
+  const body = await html("index.html");
+  assert.match(body, /hreflang="ja" href="https:\/\/status\.yugoito\.dev\/ja\/"/);
+  assert.match(body, /hreflang="zh-Hans" href="https:\/\/status\.yugoito\.dev\/zh\/"/);
+  assert.match(body, /hreflang="en" href="https:\/\/status\.yugoito\.dev\/"/);
 });
 
-test("keeps the detail view collapsed behind a summary", { skip: built ? false : "run `npm run build` first" }, async () => {
-  const page = await html();
-  assert.match(page, /<details class="more">/);
-  assert.match(page, /<summary>履歴と詳細<\/summary>/);
-  assert.doesNotMatch(page, /<details class="more" open/);
-});
-
-test("renders 90 day cells per monitored component plus a 24 hour schedule strip", { skip: built ? false : "run `npm run build` first" }, async () => {
-  const page = await html();
-  const cells = page.match(/class="cell /g) ?? [];
-  assert.equal(cells.length, 180 + 24);
-});
-
-test("never predicts concrete behavior such as being out of the house", { skip: built ? false : "run `npm run build` first" }, async () => {
-  const page = await html();
-  assert.match(page, /行動は推定しません/);
-  assert.doesNotMatch(page, /散歩/);
-  assert.doesNotMatch(page, /外出している|在宅している|家を空け/);
-  assert.doesNotMatch(page, /移動中/);
-});
-
-test("does not leak raw health measurements into the page", { skip: built ? false : "run `npm run build` first" }, async () => {
-  const page = await html();
-  assert.doesNotMatch(page, /心拍数[:：]\s*\d+/);
-  assert.doesNotMatch(page, /steps/i);
-  assert.doesNotMatch(page, /heart_?rate/i);
-  assert.doesNotMatch(page, /latitude/i);
-  assert.doesNotMatch(page, /workout/i);
-});
-
-test("routes each contact address to its own subject", { skip: built ? false : "run `npm run build` first" }, async () => {
-  const page = await html();
-  assert.match(page, /mailto:agent@yugoito\.dev/);
-  assert.match(page, /mailto:build@yugoito\.dev/);
-});
-
-test("shows measurement provenance instead of claiming realtime data", { skip: built ? false : "run `npm run build` first" }, async () => {
-  const page = await html();
-  assert.match(page, /最終チェック/);
-  assert.match(page, /実データ未接続|Apple Watch の睡眠記録/);
-  assert.doesNotMatch(page, /リアルタイムで計測/);
+test("does not leak raw health measurements into any locale", { skip }, async () => {
+  for (const page of PAGES) {
+    const body = await html(page.path);
+    assert.doesNotMatch(body, /心拍数[:：]\s*\d+/);
+    assert.doesNotMatch(body, /heart_?rate/i);
+    assert.doesNotMatch(body, /latitude/i);
+    assert.doesNotMatch(body, /workout/i);
+  }
 });

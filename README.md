@@ -15,6 +15,9 @@ yugoito.dev の公開ステータスページ。目的は2つ。
 ## 構成
 
 ```
+src/data/copy.ts            3言語の文言（en / ja / zh）
+src/components/StatusPage.astro  3言語共通のページ本体
+src/pages/{index,ja/index,zh/index}.astro  ロケール別ルート
 src/lib/contract.mjs        公開データの契約と検証（ビルド時に契約違反を落とす）
 src/lib/uptime.mjs          稼働率・日別バケット・インシデント・百分位
 src/lib/human.mjs           睡眠スケジュールからの状態推定（ビルド時刻で推定）
@@ -28,6 +31,17 @@ data/human.json             平均睡眠時間帯と時間帯別の睡眠確率�
 
 表示は完全な静的サイト。`npm run build` の時点のデータで描画し、Actions が
 データを更新するたびに再ビルド・再デプロイする。
+
+## 表示と言語
+
+ページは「全体バナー・コンポーネント行（90日バー）・折りたたみの履歴」だけの1カラム構成。
+文章は最小限にし、短い英語表記を基本にする（日本語UIでも `System status` `View incident history`
+`Human Yugo Ito` のような短い英語をそのまま使う）。
+
+- `/` 英語（既定）, `/ja/` 日本語, `/zh/` 簡体字
+- 文言は `src/data/copy.ts` に集約。`hreflang` の代替リンクとフッターの言語切替を出す
+- フッターに "Joke site. Service status is real data; human status is predicted based on past data."
+  を明示し、連絡先を Agent / Human で分けて大きめに表示する
 
 ## 稼働率の計測
 

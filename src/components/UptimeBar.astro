@@ -3,25 +3,26 @@ import { formatPercent } from "../lib/uptime.mjs";
 
 interface Props {
   days: import("../lib/uptime.mjs").DayBucket[];
+  copy: ReturnType<typeof import("../data/copy").copyFor>;
 }
 
-const { days } = Astro.props;
+const { days, copy } = Astro.props;
 ---
 
-<div class="bar" role="img" aria-label={`直近${days.length}日の日別稼働状況`}>
+<div class="bar" role="img" aria-label={`${days.length} days`}>
   {days.map((day) => (
     <span
       class={`cell ${day.level}`}
       title={
         day.total === 0
-          ? `${day.label} — 観測なし`
-          : `${day.label} — 稼働 ${formatPercent(day.uptime, 2)}（${day.total} 回の観測）`
+          ? `${day.label} — no data`
+          : `${day.label} — ${formatPercent(day.uptime, 2)} (${day.total})`
       }
     ></span>
   ))}
 </div>
 <div class="scale">
-  <span>90日前</span>
+  <span>{copy.barStart}</span>
   <hr />
-  <span>今日</span>
+  <span>{copy.barEnd}</span>
 </div>

@@ -1,0 +1,92 @@
+---
+import probesJson from "../../data/probes.json";
+import humanJson from "../../data/human.json";
+import StatusLayout from "../layouts/StatusLayout.astro";
+import ComponentRow from "./ComponentRow.astro";
+import HumanRow from "./HumanRow.astro";
+import LatencyChart from "./LatencyChart.astro";
+import IncidentList from "./IncidentList.astro";
+import { parseHumanFile, parseProbeFile } from "../lib/contract.mjs";
+import { MONITOR, buildIncidents, latencySeries, overallLevel, summarizeTarget, timeLabel } from "../lib/uptime.mjs";
+import { TARGETS } from "../data/targets.mjs";
+import { estimateHuman } from "../lib/human.mjs";
+import { copyFor } from "../data/copy";
+
+interface Props {
+  locale: "en" | "ja" | "zh";
+}
+
+const { locale } = Astro.props;
+const copy = copyFor(locale);
+
+const now = new Date();
+const probes = parseProbeFile(probesJson);
+const human = parseHumanFile(humanJson);
+
+const summaries = TARGETS.map((target) => summarizeTarget(probes.checks, target.id, { now }));
+const overall = overallLevel(summaries);
+const incidents = buildIncidents(probes.checks, { intervalMinutes: probes.interval_minutes });
+const primary = summaries.find((summary) => summary.id === "research-agent") ?? summaries[0];
+const latency = latencySeries(probes.checks, primary.id, { now, days: 30 });
+
+const estimate = estimateHuman(human, now);
+const targetNames = Object.fromEntries(TARGETS.map((target) => [target.id, target.name]));
+const lastCheck = probes.checks.reduce(
+  (latest, check) => (Date.parse(check.at) > Date.parse(latest) ? check.at : latest),
+  probes.checks[0]?.at ?? now.toISOString(),
+);
+
+const banner = copy.banner[overall as keyof typeof copy.banner] ?? copy.banner.nodata;
+---
+
+<StatusLayout
+  locale={locale}
+  title={copy.title}
+  description={copy.description}
+  copy={copy}
+>
+  <span slot="foot-note">{copy.lastChecked(timeLabel(new Date(lastCheck)))}</span>
+
+  <section class={`banner ${overall}`} aria-label={banner.title}>
+    <div class="banner-head">
+      <svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+        <circle cx="10" cy="10" r="9" fill="currentColor" opacity="0.16" />
+        <path d="M6 10.4l2.6 2.6L14 7.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+      {banner.title}
+    </div>
+    <div class="banner-body">{banner.body}</div>
+  </section>
+
+  <section class="section" aria-labelledby="status-title">
+    <div class="section-head">
+      <h2 id="status-title">{copy.sectionTitle}</h2>
+      <span>{copy.sectionMeta}</span>
+    </div>
+    <div class="list">
+      {TARGETS.map((target) => (
+        <ComponentRow
+          name={target.name}
+          summary={summaries.find((summary) => summary.id === target.id)!}
+          copy={copy}
+        />
+      ))}
+      <HumanRow estimate={estimate} copy={copy} />
+    </div>
+  </section>
+
+  <details class="more">
+    <summary>{copy.detailsSummary}</summary>
+    <div class="more-body">
+      {incidents.length > 0 && (
+        <div class="block">
+          <IncidentList incidents={incidents} targetNames={targetNames} copy={copy} />
+        </div>
+      )}
+      <div class="block">
+        <h3>{copy.latencyTitle}</h3>
+        <LatencyChart series={latency} slowMs={MONITOR.slowMs} copy={copy} />
+      </div>
+    </div>
+  </details>
+</StatusLayout>

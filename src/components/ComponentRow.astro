@@ -5,9 +5,10 @@ import { formatPercent } from "../lib/uptime.mjs";
 interface Props {
   name: string;
   summary: import("../lib/uptime.mjs").TargetSummary;
+  copy: ReturnType<typeof import("../data/copy").copyFor>;
 }
 
-const { name, summary } = Astro.props;
+const { name, summary, copy } = Astro.props;
 ---
 
 <div class="row">
@@ -18,5 +19,5 @@ const { name, summary } = Astro.props;
     </div>
     <div class="row-value">{formatPercent(summary.uptime.d90, 2)} uptime</div>
   </div>
-  <UptimeBar days={summary.days} />
+  <UptimeBar days={summary.days} copy={copy} />
 </div>

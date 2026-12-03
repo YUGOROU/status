@@ -4,9 +4,10 @@ import { formatMs } from "../lib/uptime.mjs";
 interface Props {
   series: { key: string; label: string; p50: number | null; p95: number | null; samples: number }[];
   slowMs: number;
+  copy: ReturnType<typeof import("../data/copy").copyFor>;
 }
 
-const { series, slowMs } = Astro.props;
+const { series, slowMs, copy } = Astro.props;
 
 const W = 720;
 const H = 190;
@@ -53,10 +54,10 @@ const latest = [...series].reverse().find((point) => point.p95 !== null) ?? null
 ---
 
 {observed.length === 0 ? (
-  <p class="chart-empty">応答時間の履歴はまだありません。観測が溜まると日別の中央値・95パーセンタイルを描画します。</p>
+  <p class="chart-empty">{copy.latency.empty}</p>
 ) : (
   <div class="chart">
-    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`直近${series.length}日の応答時間（中央値と95パーセンタイル）`}>
+    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={copy.latencyTitle}>
       {gridValues.map((value) => (
         <g>
           <line
@@ -84,7 +85,7 @@ const latest = [...series].reverse().find((point) => point.p95 !== null) ?? null
         opacity="0.8"
       />
       <text x={W - pad.right} y={y(slowMs) - 5} text-anchor="end" font-size="10" fill="var(--degraded)">
-        遅延しきい値 {formatMs(slowMs)}
+        {copy.latency.threshold} {formatMs(slowMs)}
       </text>
 
       <path d={area()} fill="var(--accent)" opacity="0.1" />
@@ -101,9 +102,9 @@ const latest = [...series].reverse().find((point) => point.p95 !== null) ?? null
       })}
     </svg>
     <div class="chart-legend">
-      <span><i style="background: var(--accent)"></i>p95</span>
-      <span><i style="background: var(--muted)"></i>中央値</span>
-      <span>直近 {latest ? `${latest.label} は p95 ${formatMs(latest.p95)}（${latest.samples} サンプル）` : "—"}</span>
+      <span><i style="background: var(--accent)"></i>{copy.latency.p95}</span>
+      <span><i style="background: var(--muted)"></i>{copy.latency.median}</span>
+      {latest && <span>{copy.latency.latest(latest.label, formatMs(latest.p95), latest.samples)}</span>}
     </div>
   </div>
 )}

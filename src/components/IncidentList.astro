@@ -4,23 +4,20 @@ import { dateLabel, formatDuration, timeLabel } from "../lib/uptime.mjs";
 interface Props {
   incidents: import("../lib/uptime.mjs").Incident[];
   targetNames: Record<string, string>;
+  copy: ReturnType<typeof import("../data/copy").copyFor>;
 }
 
-const { incidents, targetNames } = Astro.props;
+const { incidents, targetNames, copy } = Astro.props;
 ---
 
-{incidents.length === 0 ? (
-  <p>記録されたインシデントはありません。監視の失敗が続くと、ここに自動で残ります。</p>
-) : (
-  incidents.slice(0, 8).map((incident) => (
-    <div class="incident">
-      <time datetime={incident.startedAt}>
-        {dateLabel(incident.startedAt)} {timeLabel(new Date(incident.startedAt))}
-      </time>
-      <div>
-        {targetNames[incident.target] ?? incident.target} が応答しませんでした
-        <small>{incident.checks} 回の観測で失敗（HTTP {incident.status ?? "—"}）· {formatDuration(incident.durationMs)} で復旧</small>
-      </div>
+{incidents.slice(0, 8).map((incident) => (
+  <div class="incident">
+    <time datetime={incident.startedAt}>
+      {dateLabel(incident.startedAt)} {timeLabel(new Date(incident.startedAt))}
+    </time>
+    <div>
+      {copy.incidentTitle(targetNames[incident.target] ?? incident.target)}
+      <small>{copy.incidentBody(incident.checks, incident.status ?? "—", formatDuration(incident.durationMs))}</small>
     </div>
-  ))
-)}
+  </div>
+))}

@@ -1,39 +1,43 @@
 ---
 interface Props {
   estimate: ReturnType<typeof import("../lib/human.mjs").estimateHuman>;
-  coverageLabel: string;
+  copy: ReturnType<typeof import("../data/copy").copyFor>;
 }
 
-const { estimate, coverageLabel } = Astro.props;
+const { estimate, copy } = Astro.props;
 const sleepPercent = Math.round(estimate.sleepProbability * 100);
+
+const stateText = (state: string) =>
+  copy.humanState[state === "asleep" || state === "awake" ? state : "unknown"];
+
+const stateLabel = stateText(estimate.state);
 ---
 
 <div class="row">
   <div class="row-top">
     <div class="row-name">
-      <span class={`dot ${estimate.state === "asleep" ? "sleep" : estimate.state === "awake" ? "ok" : "nodata"}`} aria-hidden="true"></span>
-      Yugo（人間）
+      <span
+        class={`dot ${estimate.state === "asleep" ? "sleep" : estimate.state === "awake" ? "ok" : "nodata"}`}
+        aria-hidden="true"
+      ></span>
+      {copy.humanName}
     </div>
-    <div class="row-value state">推定: {estimate.state === "asleep" ? "睡眠中" : estimate.state === "awake" ? "起床時間帯" : "未集計"}</div>
+    <div class="row-value state">{stateLabel}</div>
   </div>
 
-  <div class="bar" role="img" aria-label="平均的な睡眠スケジュール">
+  <div class="bar" role="img" aria-label={copy.humanName}>
     {estimate.schedule.map((slot) => (
       <span
         class={`cell ${slot.tone}`}
-        title={`${slot.hourLabel} — ${slot.state === "asleep" ? "睡眠時間帯" : "起床時間帯"}（${Math.round(slot.confidence * 100)}%）`}
+        title={`${slot.hourLabel} — ${stateText(slot.state)} (${Math.round(slot.confidence * 100)}%)`}
       ></span>
     ))}
   </div>
   <div class="scale">
     <span>00:00</span>
     <hr />
-    <span>睡眠 {sleepPercent}%（{coverageLabel}）</span>
+    <span>{copy.humanSleep(sleepPercent)}</span>
     <hr />
     <span>23:00</span>
   </div>
-  <p class="row-note">
-    睡眠時間帯 {estimate.windowLabel}・平均 {estimate.durationLabel}。
-    個人SLA 99.9%（夜間を除く）はジョークです。行動は推定しません。
-  </p>
 </div>
