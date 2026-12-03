@@ -12,8 +12,9 @@
 /** @typedef {{ target: string, at: string, ok: boolean, status: number | null, ms: number | null, detail?: string }} ProbeCheck */
 /** @typedef {{ version: number, interval_minutes: number, checks: ProbeCheck[] }} ProbeFile */
 /** @typedef {{ hour: number, observed: number, asleep: number }} HourSleepPoint */
+/** @typedef {{ slot: number, observed: number, asleep: number }} SlotSleepPoint */
 /** @typedef {{ start: string, end: string }} SleepWindow */
-/** @typedef {{ version: number, provenance: HumanProvenance, generated_at: string, coverage_days: number, sleep_window: SleepWindow, hour_profile: HourSleepPoint[], withheld: string[] }} HumanFile */
+/** @typedef {{ version: number, provenance: HumanProvenance, generated_at: string, coverage_days: number, sleep_window: SleepWindow, hour_profile: HourSleepPoint[], slot_profile: SlotSleepPoint[], withheld: string[] }} HumanFile */
 /** @typedef {"health-export" | "sample-schedule"} HumanProvenance */
 
 export class ContractError extends Error {
@@ -33,6 +34,7 @@ const HUMAN_TOP_LEVEL = new Set([
   "coverage_days",
   "sleep_window",
   "hour_profile",
+  "slot_profile",
   "withheld",
 ]);
 
@@ -167,7 +169,7 @@ export function parseHumanFile(raw) {
     }
   }
   assertNoRawHealthData(raw);
-  if (raw.version !== 2) throw new ContractError("human.version must be 2");
+  if (raw.version !== 3) throw new ContractError("human.version must be 3");
   if (!PROVENANCES.includes(/** @type {any} */ (raw.provenance))) {
     throw new ContractError(`human.provenance must be one of ${PROVENANCES.join(", ")}`);
   }
@@ -206,12 +208,35 @@ export function parseHumanFile(raw) {
     });
   });
 
+  if (!Array.isArray(raw.slot_profile) || raw.slot_profile.length !== 96) {
+    throw new ContractError("human.slot_profile must have exactly 96 entries");
+  }
+  const slotProfile = raw.slot_profile.map((point, index) => {
+    assertObject(point);
+    const where = `human.slot_profile[${index}]`;
+    for (const key of Object.keys(point)) {
+      if (!["slot", "observed", "asleep"].includes(key)) {
+        throw new ContractError(`${where}.${key} is not part of the published contract`);
+      }
+    }
+    if (point.slot !== index) throw new ContractError(`${where}.slot must be ${index}`);
+    if (typeof point.observed !== "number" || !Number.isInteger(point.observed) || point.observed < 0) {
+      throw new ContractError(`${where}.observed must be a non-negative integer`);
+    }
+    assertProbability(point.asleep, `${where}.asleep`);
+    return /** @type {SlotSleepPoint} */ ({
+      slot: index,
+      observed: /** @type {number} */ (point.observed),
+      asleep: /** @type {number} */ (point.asleep),
+    });
+  });
+
   if (!Array.isArray(raw.withheld) || raw.withheld.some((item) => typeof item !== "string")) {
     throw new ContractError("human.withheld must be an array of strings");
   }
 
   return {
-    version: 2,
+    version: 3,
     provenance: /** @type {HumanProvenance} */ (raw.provenance),
     generated_at: /** @type {string} */ (raw.generated_at),
     coverage_days: /** @type {number} */ (raw.coverage_days),
@@ -220,6 +245,7 @@ export function parseHumanFile(raw) {
       end: /** @type {string} */ (raw.sleep_window.end),
     },
     hour_profile: hourProfile,
+    slot_profile: slotProfile,
     withheld: /** @type {string[]} */ (raw.withheld),
   };
 }

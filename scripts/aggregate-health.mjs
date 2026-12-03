@@ -27,6 +27,9 @@ const MIN_NIGHT_MS = 3 * 3_600_000;
 const CLOCK_ROUNDING = 5;
 /** 同じ睡眠として連結する間隔の上限（分）。これより空いたら別の睡眠とみなす */
 const MERGE_GAP_MINUTES = 90;
+/** スケジュール帯の分解能（分）。バーの本数は 1440 / SLOT_MINUTES 本 */
+const SLOT_MINUTES = 15;
+const SLOT_COUNT = 1440 / SLOT_MINUTES;
 
 /**
  * @typedef {{ start: string, end: string }} SleepRecord
@@ -218,8 +221,21 @@ export function finalize(accumulator, now = new Date()) {
     };
   });
 
+  const slotProfile = Array.from({ length: SLOT_COUNT }, (_, slot) => {
+    const center = slot * SLOT_MINUTES + SLOT_MINUTES / 2;
+    const asleep =
+      observed === 0
+        ? 0
+        : nights.filter((night) => withinWindow(center, night.startMinute, night.endMinute)).length / observed;
+    return {
+      slot,
+      observed,
+      asleep: Math.round(asleep * 100) / 100,
+    };
+  });
+
   return {
-    version: 2,
+    version: 3,
     provenance: "health-export",
     generated_at: now.toISOString(),
     coverage_days: observed,
@@ -228,6 +244,7 @@ export function finalize(accumulator, now = new Date()) {
       end: formatClock(circularMeanClock(sleepEnds)),
     },
     hour_profile: hourProfile,
+    slot_profile: slotProfile,
     withheld: WITHHELD,
   };
 }
@@ -255,13 +272,21 @@ export function sampleFile(now = new Date()) {
     const asleep = inWindow ? (edge ? 0.72 : 0.94) : edge ? 0.18 : 0.02;
     return { hour, observed: 84, asleep };
   });
+  const slotProfile = Array.from({ length: SLOT_COUNT }, (_, slot) => {
+    const minute = slot * SLOT_MINUTES + SLOT_MINUTES / 2;
+    const inWindow = withinWindow(minute, BEDTIME, WAKE);
+    const edge = withinWindow(minute, BEDTIME - 30, BEDTIME + 30) || withinWindow(minute, WAKE - 30, WAKE + 30);
+    const asleep = inWindow ? (edge ? 0.72 : 0.94) : edge ? 0.18 : 0.02;
+    return { slot, observed: 84, asleep };
+  });
   return {
-    version: 2,
+    version: 3,
     provenance: "sample-schedule",
     generated_at: now.toISOString(),
     coverage_days: 84,
     sleep_window: { start: formatClock(BEDTIME), end: formatClock(WAKE) },
     hour_profile: hourProfile,
+    slot_profile: slotProfile,
     withheld: WITHHELD,
   };
 }

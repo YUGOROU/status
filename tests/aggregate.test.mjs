@@ -92,12 +92,16 @@ test("publishes only the average sleep window and per-hour probability", () => {
   addSleepRecord(accumulator, { start: "2026-12-01 00:10:00 +0900", end: "2026-12-01 06:40:00 +0900" });
 
   const human = parseHumanFile(finalize(accumulator, NOW));
-  assert.equal(human.version, 2);
+  assert.equal(human.version, 3);
   assert.equal(human.provenance, "health-export");
   assert.equal(human.coverage_days, 2);
   assert.deepEqual(human.sleep_window, { start: "23:55", end: "06:45" });
   assert.equal(human.hour_profile[3].asleep, 1);
   assert.equal(human.hour_profile[15].asleep, 0);
+  assert.equal(human.slot_profile.length, 96);
+  assert.equal(human.slot_profile[12].asleep, 1, "03:00 is inside both nights");
+  assert.equal(human.slot_profile[60].asleep, 0, "15:00 is awake in both nights");
+  assert.equal(human.slot_profile[0].asleep, 0.5, "00:00 catches only the 23:55 night");
 
   const serialized = JSON.stringify(human);
   assert.doesNotMatch(serialized, /steps|heart|active|recent|workout|duration/i);
@@ -120,6 +124,8 @@ test("the sample schedule is contract-valid and marked as sample", () => {
   assert.deepEqual(human.sleep_window, { start: "01:10", end: "07:05" });
   assert.ok(human.hour_profile[3].asleep > 0.9);
   assert.ok(human.hour_profile[15].asleep < 0.1);
+  assert.equal(human.slot_profile.length, 96);
+  assert.ok(human.slot_profile[12].asleep > 0.9);
 });
 
 test("the CLI reads an export.xml and writes only the aggregate", async () => {
@@ -147,7 +153,7 @@ test("the CLI reads an export.xml and writes only the aggregate", async () => {
   const human = parseHumanFile(JSON.parse(written));
   assert.equal(human.provenance, "health-export");
   assert.equal(human.coverage_days, 1);
-  assert.doesNotMatch(written, /412|63|steps/i);
+  assert.doesNotMatch(written, /HKQuantity|StepCount|HeartRate|"value"/i);
 });
 
 test("the CLI refuses to run without an export path or --sample", async () => {
@@ -161,5 +167,6 @@ test("the committed human.json satisfies the published contract", async () => {
   const raw = JSON.parse(await readFile(new URL("../data/human.json", import.meta.url), "utf8"));
   const human = parseHumanFile(raw);
   assert.equal(human.hour_profile.length, 24);
+  assert.equal(human.slot_profile.length, 96);
   assert.ok(human.withheld.some((item) => item.includes("行動")));
 });

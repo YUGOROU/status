@@ -29,7 +29,7 @@ const stateLabel = stateText(estimate.state);
     {estimate.schedule.map((slot) => (
       <span
         class={`cell ${slot.tone}`}
-        title={`${slot.hourLabel} — ${stateText(slot.state)} (${Math.round(slot.confidence * 100)}%)`}
+        title={`${slot.slotLabel} — ${stateText(slot.state)} (${Math.round(slot.confidence * 100)}%)`}
       ></span>
     ))}
   </div>

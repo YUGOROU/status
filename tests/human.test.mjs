@@ -15,7 +15,7 @@ import {
  */
 function human(overrides = {}) {
   return {
-    version: 2,
+    version: 3,
     provenance: "health-export",
     generated_at: "2026-12-01T00:00:00.000Z",
     coverage_days: 84,
@@ -24,6 +24,11 @@ function human(overrides = {}) {
       hour,
       observed: 84,
       asleep: overrides[hour] ?? (hour >= 1 && hour <= 6 ? 0.94 : 0.02),
+    })),
+    slot_profile: Array.from({ length: 96 }, (_, slot) => ({
+      slot,
+      observed: 84,
+      asleep: overrides[Math.floor(slot / 4)] ?? (slot >= 4 && slot < 28 ? 0.94 : 0.02),
     })),
     withheld: ["心拍"],
   };
@@ -70,13 +75,14 @@ test("handles a window that crosses midnight", () => {
   assert.equal(minutesOf("01:10"), 70);
 });
 
-test("builds a 24 hour band from the average schedule", () => {
+test("builds a quarter-hour band from the average schedule", () => {
   const band = scheduleBand(human());
-  assert.equal(band.length, 24);
-  assert.equal(band[3].tone, "asleep");
-  assert.equal(band[3].hourLabel, "03:00");
-  assert.equal(band[14].tone, "awake");
-  assert.ok(band[14].confidence > 0.9);
+  assert.equal(band.length, 96);
+  assert.equal(band[12].tone, "asleep");
+  assert.equal(band[12].slotLabel, "03:00");
+  assert.equal(band[56].tone, "awake");
+  assert.equal(band[56].slotLabel, "14:00");
+  assert.ok(band[56].confidence > 0.9);
 });
 
 test("returns unknown when the hour has no observations", () => {

@@ -39,7 +39,7 @@ for (const page of PAGES) {
     const rows = body.match(/class="row"/g) ?? [];
     assert.equal(rows.length, 3);
     const cells = body.match(/class="cell /g) ?? [];
-    assert.equal(cells.length, 180 + 24);
+    assert.equal(cells.length, 180 + 96);
     assert.doesNotMatch(body, /class="row-note"/, "the human row has no extra paragraph");
   });
 

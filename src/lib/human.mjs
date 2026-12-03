@@ -102,16 +102,21 @@ function nextTransition(human, current) {
   };
 }
 
+/** スケジュール帯の分解能（分）。バーの本数は 1440 / SLOT_MINUTES 本。 */
+const SLOT_MINUTES = 15;
+
 /**
- * 平均スケジュールを24時間の帯にする。実測の行動ではなく、確率の平均。
+ * 平均スケジュールを15分刻みの帯にする。実測の行動ではなく、確率の平均。
  * @param {HumanFile} human
  */
 export function scheduleBand(human) {
-  return human.hour_profile.map((point) => {
+  return human.slot_profile.map((point) => {
     const state = point.observed === 0 ? "unknown" : point.asleep >= 0.5 ? "asleep" : "awake";
+    const minutes = point.slot * SLOT_MINUTES;
+    const clock = `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
     return {
-      hour: point.hour,
-      hourLabel: `${String(point.hour).padStart(2, "0")}:00`,
+      slot: point.slot,
+      slotLabel: clock,
       state,
       tone: state,
       confidence: state === "asleep" ? point.asleep : 1 - point.asleep,

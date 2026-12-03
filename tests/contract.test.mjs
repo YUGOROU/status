@@ -12,12 +12,13 @@ const validCheck = {
 };
 
 const validHuman = {
-  version: 2,
+  version: 3,
   provenance: "health-export",
   generated_at: "2026-12-03T05:00:00.000Z",
   coverage_days: 84,
   sleep_window: { start: "01:10", end: "07:05" },
   hour_profile: Array.from({ length: 24 }, (_, hour) => ({ hour, observed: 84, asleep: 0.1 })),
+  slot_profile: Array.from({ length: 96 }, (_, slot) => ({ slot, observed: 84, asleep: 0.1 })),
   withheld: ["心拍"],
 };
 
@@ -44,6 +45,7 @@ test("rejects negative probe latency", () => {
 test("accepts the published human contract", () => {
   const human = parseHumanFile(validHuman);
   assert.equal(human.hour_profile.length, 24);
+  assert.equal(human.slot_profile.length, 96);
   assert.equal(human.sleep_window.start, "01:10");
   assert.equal(human.coverage_days, 84);
 });
@@ -69,6 +71,13 @@ test("rejects raw health values hiding inside the profile", () => {
 test("rejects a profile that is not exactly 24 hours", () => {
   assert.throws(
     () => parseHumanFile({ ...validHuman, hour_profile: validHuman.hour_profile.slice(0, 23) }),
+    ContractError,
+  );
+});
+
+test("rejects a schedule band that is not exactly 96 quarter hours", () => {
+  assert.throws(
+    () => parseHumanFile({ ...validHuman, slot_profile: validHuman.slot_profile.slice(0, 24) }),
     ContractError,
   );
 });

@@ -1,7 +1,7 @@
 {
-  "version": 2,
+  "version": 3,
   "provenance": "health-export",
-  "generated_at": "2026-12-03T07:00:56.879Z",
+  "generated_at": "2026-12-03T09:55:25.157Z",
   "coverage_days": 358,
   "sleep_window": {
     "start": "00:10",
@@ -127,6 +127,488 @@
       "hour": 23,
       "observed": 358,
       "asleep": 0.42
+    }
+  ],
+  "slot_profile": [
+    {
+      "slot": 0,
+      "observed": 358,
+      "asleep": 0.45
+    },
+    {
+      "slot": 1,
+      "observed": 358,
+      "asleep": 0.56
+    },
+    {
+      "slot": 2,
+      "observed": 358,
+      "asleep": 0.65
+    },
+    {
+      "slot": 3,
+      "observed": 358,
+      "asleep": 0.7
+    },
+    {
+      "slot": 4,
+      "observed": 358,
+      "asleep": 0.75
+    },
+    {
+      "slot": 5,
+      "observed": 358,
+      "asleep": 0.82
+    },
+    {
+      "slot": 6,
+      "observed": 358,
+      "asleep": 0.86
+    },
+    {
+      "slot": 7,
+      "observed": 358,
+      "asleep": 0.89
+    },
+    {
+      "slot": 8,
+      "observed": 358,
+      "asleep": 0.92
+    },
+    {
+      "slot": 9,
+      "observed": 358,
+      "asleep": 0.94
+    },
+    {
+      "slot": 10,
+      "observed": 358,
+      "asleep": 0.96
+    },
+    {
+      "slot": 11,
+      "observed": 358,
+      "asleep": 0.97
+    },
+    {
+      "slot": 12,
+      "observed": 358,
+      "asleep": 0.97
+    },
+    {
+      "slot": 13,
+      "observed": 358,
+      "asleep": 0.97
+    },
+    {
+      "slot": 14,
+      "observed": 358,
+      "asleep": 0.97
+    },
+    {
+      "slot": 15,
+      "observed": 358,
+      "asleep": 0.97
+    },
+    {
+      "slot": 16,
+      "observed": 358,
+      "asleep": 0.97
+    },
+    {
+      "slot": 17,
+      "observed": 358,
+      "asleep": 0.97
+    },
+    {
+      "slot": 18,
+      "observed": 358,
+      "asleep": 0.97
+    },
+    {
+      "slot": 19,
+      "observed": 358,
+      "asleep": 0.97
+    },
+    {
+      "slot": 20,
+      "observed": 358,
+      "asleep": 0.97
+    },
+    {
+      "slot": 21,
+      "observed": 358,
+      "asleep": 0.96
+    },
+    {
+      "slot": 22,
+      "observed": 358,
+      "asleep": 0.94
+    },
+    {
+      "slot": 23,
+      "observed": 358,
+      "asleep": 0.93
+    },
+    {
+      "slot": 24,
+      "observed": 358,
+      "asleep": 0.89
+    },
+    {
+      "slot": 25,
+      "observed": 358,
+      "asleep": 0.85
+    },
+    {
+      "slot": 26,
+      "observed": 358,
+      "asleep": 0.75
+    },
+    {
+      "slot": 27,
+      "observed": 358,
+      "asleep": 0.69
+    },
+    {
+      "slot": 28,
+      "observed": 358,
+      "asleep": 0.58
+    },
+    {
+      "slot": 29,
+      "observed": 358,
+      "asleep": 0.48
+    },
+    {
+      "slot": 30,
+      "observed": 358,
+      "asleep": 0.39
+    },
+    {
+      "slot": 31,
+      "observed": 358,
+      "asleep": 0.24
+    },
+    {
+      "slot": 32,
+      "observed": 358,
+      "asleep": 0.16
+    },
+    {
+      "slot": 33,
+      "observed": 358,
+      "asleep": 0.11
+    },
+    {
+      "slot": 34,
+      "observed": 358,
+      "asleep": 0.08
+    },
+    {
+      "slot": 35,
+      "observed": 358,
+      "asleep": 0.06
+    },
+    {
+      "slot": 36,
+      "observed": 358,
+      "asleep": 0.04
+    },
+    {
+      "slot": 37,
+      "observed": 358,
+      "asleep": 0.03
+    },
+    {
+      "slot": 38,
+      "observed": 358,
+      "asleep": 0.03
+    },
+    {
+      "slot": 39,
+      "observed": 358,
+      "asleep": 0.02
+    },
+    {
+      "slot": 40,
+      "observed": 358,
+      "asleep": 0.02
+    },
+    {
+      "slot": 41,
+      "observed": 358,
+      "asleep": 0.02
+    },
+    {
+      "slot": 42,
+      "observed": 358,
+      "asleep": 0.01
+    },
+    {
+      "slot": 43,
+      "observed": 358,
+      "asleep": 0.01
+    },
+    {
+      "slot": 44,
+      "observed": 358,
+      "asleep": 0.01
+    },
+    {
+      "slot": 45,
+      "observed": 358,
+      "asleep": 0
+    },
+    {
+      "slot": 46,
+      "observed": 358,
+      "asleep": 0
+    },
+    {
+      "slot": 47,
+      "observed": 358,
+      "asleep": 0
+    },
+    {
+      "slot": 48,
+      "observed": 358,
+      "asleep": 0
+    },
+    {
+      "slot": 49,
+      "observed": 358,
+      "asleep": 0
+    },
+    {
+      "slot": 50,
+      "observed": 358,
+      "asleep": 0.01
+    },
+    {
+      "slot": 51,
+      "observed": 358,
+      "asleep": 0.01
+    },
+    {
+      "slot": 52,
+      "observed": 358,
+      "asleep": 0.01
+    },
+    {
+      "slot": 53,
+      "observed": 358,
+      "asleep": 0.01
+    },
+    {
+      "slot": 54,
+      "observed": 358,
+      "asleep": 0.01
+    },
+    {
+      "slot": 55,
+      "observed": 358,
+      "asleep": 0.01
+    },
+    {
+      "slot": 56,
+      "observed": 358,
+      "asleep": 0.01
+    },
+    {
+      "slot": 57,
+      "observed": 358,
+      "asleep": 0.01
+    },
+    {
+      "slot": 58,
+      "observed": 358,
+      "asleep": 0.01
+    },
+    {
+      "slot": 59,
+      "observed": 358,
+      "asleep": 0.01
+    },
+    {
+      "slot": 60,
+      "observed": 358,
+      "asleep": 0.01
+    },
+    {
+      "slot": 61,
+      "observed": 358,
+      "asleep": 0.01
+    },
+    {
+      "slot": 62,
+      "observed": 358,
+      "asleep": 0.01
+    },
+    {
+      "slot": 63,
+      "observed": 358,
+      "asleep": 0.01
+    },
+    {
+      "slot": 64,
+      "observed": 358,
+      "asleep": 0.01
+    },
+    {
+      "slot": 65,
+      "observed": 358,
+      "asleep": 0.01
+    },
+    {
+      "slot": 66,
+      "observed": 358,
+      "asleep": 0.01
+    },
+    {
+      "slot": 67,
+      "observed": 358,
+      "asleep": 0.01
+    },
+    {
+      "slot": 68,
+      "observed": 358,
+      "asleep": 0.01
+    },
+    {
+      "slot": 69,
+      "observed": 358,
+      "asleep": 0.01
+    },
+    {
+      "slot": 70,
+      "observed": 358,
+      "asleep": 0.01
+    },
+    {
+      "slot": 71,
+      "observed": 358,
+      "asleep": 0.01
+    },
+    {
+      "slot": 72,
+      "observed": 358,
+      "asleep": 0.01
+    },
+    {
+      "slot": 73,
+      "observed": 358,
+      "asleep": 0.01
+    },
+    {
+      "slot": 74,
+      "observed": 358,
+      "asleep": 0.01
+    },
+    {
+      "slot": 75,
+      "observed": 358,
+      "asleep": 0.01
+    },
+    {
+      "slot": 76,
+      "observed": 358,
+      "asleep": 0.02
+    },
+    {
+      "slot": 77,
+      "observed": 358,
+      "asleep": 0.02
+    },
+    {
+      "slot": 78,
+      "observed": 358,
+      "asleep": 0.02
+    },
+    {
+      "slot": 79,
+      "observed": 358,
+      "asleep": 0.02
+    },
+    {
+      "slot": 80,
+      "observed": 358,
+      "asleep": 0.02
+    },
+    {
+      "slot": 81,
+      "observed": 358,
+      "asleep": 0.02
+    },
+    {
+      "slot": 82,
+      "observed": 358,
+      "asleep": 0.03
+    },
+    {
+      "slot": 83,
+      "observed": 358,
+      "asleep": 0.03
+    },
+    {
+      "slot": 84,
+      "observed": 358,
+      "asleep": 0.03
+    },
+    {
+      "slot": 85,
+      "observed": 358,
+      "asleep": 0.03
+    },
+    {
+      "slot": 86,
+      "observed": 358,
+      "asleep": 0.04
+    },
+    {
+      "slot": 87,
+      "observed": 358,
+      "asleep": 0.04
+    },
+    {
+      "slot": 88,
+      "observed": 358,
+      "asleep": 0.05
+    },
+    {
+      "slot": 89,
+      "observed": 358,
+      "asleep": 0.06
+    },
+    {
+      "slot": 90,
+      "observed": 358,
+      "asleep": 0.08
+    },
+    {
+      "slot": 91,
+      "observed": 358,
+      "asleep": 0.12
+    },
+    {
+      "slot": 92,
+      "observed": 358,
+      "asleep": 0.17
+    },
+    {
+      "slot": 93,
+      "observed": 358,
+      "asleep": 0.22
+    },
+    {
+      "slot": 94,
+      "observed": 358,
+      "asleep": 0.3
+    },
+    {
+      "slot": 95,
+      "observed": 358,
+      "asleep": 0.37
     }
   ],
   "withheld": [
