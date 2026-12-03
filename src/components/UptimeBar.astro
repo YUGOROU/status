@@ -3,39 +3,25 @@ import { formatPercent } from "../lib/uptime.mjs";
 
 interface Props {
   days: import("../lib/uptime.mjs").DayBucket[];
-  intervalMinutes: number;
 }
 
-const { days, intervalMinutes } = Astro.props;
-const empty = days.every((day) => day.total === 0);
-const observedDays = days.filter((day) => day.total > 0).length;
-const first = days[0];
+const { days } = Astro.props;
 ---
 
-{empty ? (
-  <p class="empty-note">監視を開始したばかりです。日別の履歴は {intervalMinutes} 分間隔の観測が溜まるにつれて表示されます。</p>
-) : (
-  <div class="uptime-bar" role="img" aria-label={`直近${days.length}日の日別稼働状況`}>
-    {days.map((day) => (
-      <span
-        class={`uptime-cell ${day.level}`}
-        title={
-          day.total === 0
-            ? `${day.label} — 観測なし`
-            : `${day.label} — 稼働 ${formatPercent(day.uptime, 2)}（${day.total} 回の観測、遅延 ${day.slow} 回）`
-        }
-      ></span>
-    ))}
-  </div>
-  <div class="uptime-scale">
-    <span>{first.label}</span>
-    <span>{observedDays < 7 ? `観測 ${observedDays} 日 / ${days.length} 日（履歴を収集中）` : "今日"}</span>
-  </div>
-  <div class="uptime-legend">
-    <span><i style="background: var(--ok)"></i>100%</span>
-    <span><i style="background: var(--degraded)"></i>99% 以上</span>
-    <span><i style="background: var(--partial)"></i>95% 以上</span>
-    <span><i style="background: var(--outage)"></i>95% 未満</span>
-    <span><i style="background: var(--nodata)"></i>観測なし</span>
-  </div>
-)}
+<div class="bar" role="img" aria-label={`直近${days.length}日の日別稼働状況`}>
+  {days.map((day) => (
+    <span
+      class={`cell ${day.level}`}
+      title={
+        day.total === 0
+          ? `${day.label} — 観測なし`
+          : `${day.label} — 稼働 ${formatPercent(day.uptime, 2)}（${day.total} 回の観測）`
+      }
+    ></span>
+  ))}
+</div>
+<div class="scale">
+  <span>90日前</span>
+  <hr />
+  <span>今日</span>
+</div>

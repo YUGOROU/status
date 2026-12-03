@@ -16,8 +16,8 @@ const { title, description } = Astro.props;
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />
-    <meta name="theme-color" content="#f6f7f9" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#0b0d11" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0e1116" media="(prefers-color-scheme: dark)" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
@@ -30,59 +30,24 @@ const { title, description } = Astro.props;
 
     <header class="site-head">
       <div class="wrap head-inner">
-        <a class="brand" href="/">
-          <span class="brand-mark" aria-hidden="true">◆</span>
-          <span class="brand-name">yugoito.dev<span class="brand-slash">/</span>status</span>
-        </a>
-        <nav class="head-nav" aria-label="セクション">
-          <a href="#components">コンポーネント</a>
-          <a href="#latency">応答時間</a>
-          <a href="#human">人間</a>
-          <a href="#incidents">履歴</a>
-        </nav>
-        <div class="head-meta">
-          <span class="live-dot" aria-hidden="true"></span>
-          <span><slot name="head-meta" /></span>
-          <a class="head-cta" href={`mailto:${CONTACTS.agent.address}`}>連絡する</a>
-        </div>
+        <a class="brand" href="/">yugoito.dev <span>status</span></a>
+        <a class="head-cta" href={`mailto:${CONTACTS.agent.address}`}>連絡する</a>
       </div>
     </header>
 
     <main id="main">
-      <slot />
+      <div class="wrap">
+        <slot />
+      </div>
     </main>
 
     <footer class="site-foot">
       <div class="wrap">
-        <div class="foot-grid">
-          <div>
-            <h3>このページについて</h3>
-            <p>
-              公開エージェントと公開サイトの稼働状況を、外部からの定期監視にもとづいて表示します。
-              値はすべて実測で、欠測は欠測のまま描画します。
-            </p>
-          </div>
-          <div>
-            <h3>連絡先</h3>
-            <p>
-              Bot の稼働・障害は <a href={`mailto:${CONTACTS.agent.address}`}>{CONTACTS.agent.address}</a>、
-              私の status とビルドは <a href={`mailto:${CONTACTS.build.address}`}>{CONTACTS.build.address}</a> へ。
-              サイト本体は <a href="https://yugoito.dev/">yugoito.dev</a>。
-            </p>
-          </div>
-          <div>
-            <h3>扱わない情報</h3>
-            <ul>
-              <li>会話ログ・質問内容</li>
-              <li>心拍や睡眠時間などの生データ</li>
-              <li>位置情報・端末識別子</li>
-            </ul>
-          </div>
-        </div>
-        <div class="foot-bottom">
-          <span><slot name="foot-note" /></span>
-          <span>静的サイト · ビルド時に集計</span>
-        </div>
+        <p>
+          Bot は <a href={`mailto:${CONTACTS.agent.address}`}>{CONTACTS.agent.address}</a>、
+          私については <a href={`mailto:${CONTACTS.build.address}`}>{CONTACTS.build.address}</a> へ。
+        </p>
+        <p><slot name="foot-note" /></p>
       </div>
     </footer>
   </body>

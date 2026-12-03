@@ -4,59 +4,23 @@ import { dateLabel, formatDuration, timeLabel } from "../lib/uptime.mjs";
 interface Props {
   incidents: import("../lib/uptime.mjs").Incident[];
   targetNames: Record<string, string>;
-  maintenance: { label: string; duration: string } | null;
 }
 
-const { incidents, targetNames, maintenance } = Astro.props;
+const { incidents, targetNames } = Astro.props;
 ---
 
-<section class="panel" id="incidents" aria-labelledby="incidents-title">
-  <div class="panel-head">
-    <h2 id="incidents-title">インシデント履歴</h2>
-    <p>監視で検知した連続失敗のみを記載します（{incidents.length} 件）</p>
-  </div>
-
-  {incidents.length === 0 ? (
-    <p class="empty-note">
-      観測期間中に記録されたインシデントはありません。失敗した観測が発生すると、この欄に自動で現れます。
-    </p>
-  ) : (
-    incidents.slice(0, 12).map((incident) => (
-      <article class="incident">
-        <div class="incident-date">
-          {dateLabel(incident.startedAt)}
-          <br />
-          {timeLabel(new Date(incident.startedAt))}
-        </div>
-        <div>
-          <div class="incident-title">
-            <span class="status-pill outage">障害</span>
-            {targetNames[incident.target] ?? incident.target} が応答しませんでした
-          </div>
-          <p class="incident-body">
-            {incident.checks} 回の観測で失敗（HTTP {incident.status ?? "—"}）。{formatDuration(incident.durationMs)} で復旧。
-          </p>
-        </div>
-      </article>
-    ))
-  )}
-
-  {maintenance && (
-    <article class="incident">
-      <div class="incident-date">
-        毎日
-        <br />
-        {maintenance.label}
-      </div>
+{incidents.length === 0 ? (
+  <p>記録されたインシデントはありません。監視の失敗が続くと、ここに自動で残ります。</p>
+) : (
+  incidents.slice(0, 8).map((incident) => (
+    <div class="incident">
+      <time datetime={incident.startedAt}>
+        {dateLabel(incident.startedAt)} {timeLabel(new Date(incident.startedAt))}
+      </time>
       <div>
-        <div class="incident-title">
-          <span class="status-pill degraded">予定</span>
-          Yugo（人間）— 定期メンテナンス（睡眠）
-        </div>
-        <p class="incident-body">
-          平均睡眠時間 {maintenance.duration}。この時間帯は応答しません。ジョーク枠のため実際のSLAではありません。
-        </p>
+        {targetNames[incident.target] ?? incident.target} が応答しませんでした
+        <small>{incident.checks} 回の観測で失敗（HTTP {incident.status ?? "—"}）· {formatDuration(incident.durationMs)} で復旧</small>
       </div>
-    </article>
-  )}
-</section>
+    </div>
+  ))
+)}
