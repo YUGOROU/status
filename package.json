@@ -1,0 +1,27 @@
+{
+  "name": "yugoito-status",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check": "astro check",
+    "probe": "node scripts/probe.mjs",
+    "health": "node scripts/aggregate-health.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "test:site": "npm run build && npm test"
+  },
+  "dependencies": {
+    "astro": "^7.2.0"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.4",
+    "@types/node": "^26.6.11",
+    "typescript": "^5.9.3"
+  }
+}

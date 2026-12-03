@@ -1,0 +1,151 @@
+---
+import probesJson from "../../data/probes.json";
+import humanJson from "../../data/human.json";
+import StatusLayout from "../layouts/StatusLayout.astro";
+import ComponentRow from "../components/ComponentRow.astro";
+import LatencyChart from "../components/LatencyChart.astro";
+import HumanPanel from "../components/HumanPanel.astro";
+import IncidentList from "../components/IncidentList.astro";
+import { parseHumanFile, parseProbeFile } from "../lib/contract.mjs";
+import {
+  MONITOR,
+  buildIncidents,
+  formatMs,
+  formatPercent,
+  latencySeries,
+  overallLevel,
+  stampLabel,
+  summarizeTarget,
+  timeLabel,
+} from "../lib/uptime.mjs";
+import { GROUP_LABELS, TARGETS } from "../data/targets.mjs";
+import { estimateHuman, freshness, recentBand } from "../lib/human.mjs";
+
+const now = new Date();
+const probes = parseProbeFile(probesJson);
+const human = parseHumanFile(humanJson);
+
+const summaries = TARGETS.map((target) => summarizeTarget(probes.checks, target.id, { now }));
+const overall = overallLevel(summaries);
+const incidents = buildIncidents(probes.checks, { intervalMinutes: probes.interval_minutes });
+const primary = summaries.find((summary) => summary.id === "research-agent") ?? summaries[0];
+const latency = latencySeries(probes.checks, primary.id, { now, days: 30 });
+
+const estimate = estimateHuman(human, now);
+const band = recentBand(human);
+const fresh = freshness(human, now);
+
+const targetNames = Object.fromEntries(TARGETS.map((target) => [target.id, target.name]));
+const lastCheck = probes.checks.reduce((latest, check) => (Date.parse(check.at) > Date.parse(latest) ? check.at : latest), probes.checks[0]?.at ?? now.toISOString());
+
+const HERO = {
+  operational: {
+    title: "すべてのシステムは正常に稼働しています",
+    sub: "公開エージェントと公開サイトは、外部からの定期監視に応答しています。",
+  },
+  degraded: {
+    title: "一部コンポーネントで応答が遅れています",
+    sub: "機能は利用できますが、応答時間が平常より長い観測があります。エージェントは無通信時にゼロスケールするため、初回応答が遅くなることがあります。",
+  },
+  partial: {
+    title: "一部コンポーネントで性能が低下しています",
+    sub: "監視の一部が失敗しています。復旧状況はインシデント履歴に記録されます。",
+  },
+  outage: {
+    title: "コンポーネントで障害を検知しています",
+    sub: "直近の監視が失敗しました。連絡は agent@yugoito.dev へお願いします。",
+  },
+  nodata: {
+    title: "監視データを収集中です",
+    sub: "外部監視を開始したばかりで、まだ履歴がありません。",
+  },
+} as const;
+
+const hero = HERO[overall as keyof typeof HERO] ?? HERO.nodata;
+const groups = ["agents", "sites"] as const;
+---
+
+<StatusLayout
+  title="yugoito.dev status — 公開エージェントとサイトの稼働状況"
+  description="yugoito.dev の公開エージェント（agent@yugoito.dev）と公開サイトの稼働状況。実測の監視結果と、Apple Watch から推定した生活リズム（ジョーク枠）を掲載しています。"
+>
+  <span slot="head-meta">最終チェック {timeLabel(new Date(lastCheck))} JST</span>
+  <span slot="foot-note">
+    データ: <code>data/probes.json</code> · ビルド {stampLabel(now.toISOString())}
+  </span>
+
+  <section class={`hero level-${overall}`}>
+    <div class="wrap">
+      <p class="eyebrow">System status</p>
+      <h1><span class="hero-dot" aria-hidden="true"></span>{hero.title}</h1>
+      <p class="hero-sub">{hero.sub}</p>
+      <p class="hero-updated">
+        {probes.checks.length} 回の観測 · {probes.interval_minutes} 分間隔 · {MONITOR.retentionDays} 日保持 ·
+        最終観測 {stampLabel(lastCheck)}
+      </p>
+    </div>
+  </section>
+
+  <div class="wrap">
+    <section class="kpis" aria-label="主要指標">
+      <div class="kpi">
+        <p class="kpi-label">24時間 稼働率</p>
+        <p class="kpi-value">{formatPercent(primary.uptime.d1, 2)}</p>
+        <p class="kpi-note">90日 {formatPercent(primary.uptime.d90, 2)} · {targetNames[primary.id]}</p>
+      </div>
+      <div class="kpi">
+        <p class="kpi-label">p95 応答時間</p>
+        <p class="kpi-value">{formatMs(primary.p95)}</p>
+        <p class="kpi-note">中央値 {formatMs(primary.median)}</p>
+      </div>
+      <div class="kpi">
+        <p class="kpi-label">遅延の観測</p>
+        <p class="kpi-value">{primary.slow}<span style="font-size:14px;font-weight:500;color:var(--muted)"> 件</span></p>
+        <p class="kpi-note">{formatMs(MONITOR.slowMs)} 超 / 全 {primary.total} 回の観測</p>
+      </div>
+      <div class="kpi">
+        <p class="kpi-label">監視間隔</p>
+        <p class="kpi-value">{probes.interval_minutes}<span style="font-size:14px;font-weight:500;color:var(--muted)"> 分</span></p>
+        <p class="kpi-note">外部からの GET 監視 · 失敗もそのまま記録</p>
+      </div>
+    </section>
+
+    <section class="panel" id="components" aria-labelledby="components-title">
+      <div class="panel-head">
+        <h2 id="components-title">コンポーネント</h2>
+        <p>セルは日単位。ホバーで内訳を表示します。</p>
+      </div>
+      {groups.map((group) => {
+        const groupTargets = TARGETS.filter((target) => target.group === group);
+        if (groupTargets.length === 0) return null;
+        return (
+          <>
+            <p class="group-label">{GROUP_LABELS[group]}</p>
+            {groupTargets.map((target) => (
+              <ComponentRow
+                target={target}
+                summary={summaries.find((summary) => summary.id === target.id)!}
+                intervalMinutes={probes.interval_minutes}
+              />
+            ))}
+          </>
+        );
+      })}
+      {TARGETS.map((target) => target.note).filter((note): note is string => Boolean(note)).map((note) => (
+        <p class="sla-note">{note}</p>
+      ))}
+    </section>
+
+    <section class="panel" id="latency" aria-labelledby="latency-title">
+      <div class="panel-head">
+        <h2 id="latency-title">応答時間</h2>
+        <p>{targetNames[primary.id]} · 直近30日 · 日別</p>
+      </div>
+      <LatencyChart series={latency} slowMs={MONITOR.slowMs} />
+    </section>
+
+    <HumanPanel estimate={estimate} band={band} freshness={fresh} withheld={human.withheld} />
+
+    <IncidentList incidents={incidents} targetNames={targetNames} maintenance={estimate.maintenance} />
+  </div>
+</StatusLayout>

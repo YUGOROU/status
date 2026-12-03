@@ -1,0 +1,86 @@
+---
+interface Props {
+  title: string;
+  description: string;
+}
+
+const { title, description } = Astro.props;
+---
+
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#f6f7f9" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0b0d11" media="(prefers-color-scheme: dark)" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={Astro.site ?? "https://status.yugoito.dev"} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/status.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">本文へ</a>
+
+    <header class="site-head">
+      <div class="wrap head-inner">
+        <a class="brand" href="/">
+          <span class="brand-mark" aria-hidden="true">◆</span>
+          <span class="brand-name">yugoito.dev<span class="brand-slash">/</span>status</span>
+        </a>
+        <nav class="head-nav" aria-label="セクション">
+          <a href="#components">コンポーネント</a>
+          <a href="#latency">応答時間</a>
+          <a href="#human">人間</a>
+          <a href="#incidents">履歴</a>
+        </nav>
+        <div class="head-meta">
+          <span class="live-dot" aria-hidden="true"></span>
+          <span><slot name="head-meta" /></span>
+          <a class="head-cta" href="mailto:agent@yugoito.dev">連絡する</a>
+        </div>
+      </div>
+    </header>
+
+    <main id="main">
+      <slot />
+    </main>
+
+    <footer class="site-foot">
+      <div class="wrap">
+        <div class="foot-grid">
+          <div>
+            <h3>このページについて</h3>
+            <p>
+              公開エージェントと公開サイトの稼働状況を、外部からの定期監視にもとづいて表示します。
+              値はすべて実測で、欠測は欠測のまま描画します。
+            </p>
+          </div>
+          <div>
+            <h3>連絡先</h3>
+            <p>
+              エージェントへの連絡は <a href="mailto:agent@yugoito.dev">agent@yugoito.dev</a> へ。
+              サイト本体は <a href="https://yugoito.dev/">yugoito.dev</a>。
+            </p>
+          </div>
+          <div>
+            <h3>扱わない情報</h3>
+            <ul>
+              <li>会話ログ・質問内容</li>
+              <li>心拍や睡眠時間などの生データ</li>
+              <li>位置情報・端末識別子</li>
+            </ul>
+          </div>
+        </div>
+        <div class="foot-bottom">
+          <span><slot name="foot-note" /></span>
+          <span>静的サイト · ビルド時に集計</span>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

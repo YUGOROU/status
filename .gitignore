@@ -1,0 +1,12 @@
+dist/
+node_modules/
+.astro/
+.wrangler/
+.DS_Store
+*.log
+
+# 生のヘルスケア書き出し（絶対にリポジトリへ入れない）
+export.zip
+apple_health_export/
+*.private.xml
+tmp/

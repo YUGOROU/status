@@ -1,0 +1,46 @@
+---
+import UptimeBar from "./UptimeBar.astro";
+import { formatMs, formatPercent, timeLabel } from "../lib/uptime.mjs";
+
+interface Props {
+  target: import("../data/targets.mjs").Target;
+  summary: import("../lib/uptime.mjs").TargetSummary;
+  intervalMinutes: number;
+}
+
+const LEVEL_LABEL: Record<string, string> = {
+  operational: "正常稼働",
+  degraded: "軽微な遅延",
+  partial: "一部影響",
+  outage: "障害",
+  nodata: "観測中",
+};
+
+const { target, summary, intervalMinutes } = Astro.props;
+const level = summary.level;
+const last = summary.last;
+---
+
+<div class="component">
+  <div>
+    <div class="component-name">
+      <span class={`status-pill ${level}`}>{LEVEL_LABEL[level] ?? level}</span>
+      <a href={target.url} target="_blank" rel="noreferrer">{target.name}</a>
+    </div>
+    <p class="component-desc">{target.description}</p>
+    {last && (
+      <p class="component-desc">
+        最終観測 {timeLabel(new Date(last.at), { withSeconds: true })} JST ·{" "}
+        {last.ok ? `HTTP ${last.status ?? "—"} · ${formatMs(last.ms)}` : "応答なし"}
+      </p>
+    )}
+  </div>
+
+  <UptimeBar days={summary.days} intervalMinutes={intervalMinutes} />
+
+  <div class="component-side">
+    <div class="component-uptime">{formatPercent(summary.uptime.d30, 2)}</div>
+    <small>30日</small>
+    <small>24h {formatPercent(summary.uptime.d1, 2)}</small>
+  </div>
+</div>

@@ -1,0 +1,84 @@
+name: Status page
+
+on:
+  push:
+    branches: [main, master]
+    paths:
+      - "src/**"
+      - "data/**"
+      - "public/**"
+      - "scripts/**"
+      - "package.json"
+      - "package-lock.json"
+      - "astro.config.mjs"
+      - ".github/workflows/status.yml"
+  schedule:
+    # 10分間隔。GitHub の cron は数分遅れることがある。
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: status-page
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    # 定期実行と手動実行のときだけ実測する
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Probe monitored targets
+        run: npm run probe
+      - name: Commit probe results
+        run: |
+          git config user.name "status-probe"
+          git config user.email "status-probe@users.noreply.github.com"
+          git add data/probes.json
+          if git diff --staged --quiet; then
+            echo "no change"
+          else
+            git commit -m "chore(status): record probe results [skip ci]"
+            git push
+          fi
+
+  build:
+    needs: probe
+    if: always() && (needs.probe.result == 'success' || needs.probe.result == 'skipped')
+    runs-on: ubuntu-latest
+    steps:
+      # probe が push した最新のデータを使うため、ブランチの tip を取得する
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npm test
+      - run: npm run build
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

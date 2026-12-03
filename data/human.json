@@ -1,0 +1,284 @@
+{
+  "version": 1,
+  "provenance": "sample-timetable",
+  "generated_at": "2026-12-03T05:32:24.292Z",
+  "coverage": {
+    "days": 84,
+    "from": "2026-09-11",
+    "to": "2026-12-03"
+  },
+  "hour_profile": [
+    {
+      "hour": 0,
+      "observed": 84,
+      "asleep": 0.9,
+      "active": 0.09999999999999998
+    },
+    {
+      "hour": 1,
+      "observed": 84,
+      "asleep": 0.9,
+      "active": 0.09999999999999998
+    },
+    {
+      "hour": 2,
+      "observed": 84,
+      "asleep": 0.9,
+      "active": 0.09999999999999998
+    },
+    {
+      "hour": 3,
+      "observed": 84,
+      "asleep": 0.9,
+      "active": 0.09999999999999998
+    },
+    {
+      "hour": 4,
+      "observed": 84,
+      "asleep": 0.9,
+      "active": 0.09999999999999998
+    },
+    {
+      "hour": 5,
+      "observed": 84,
+      "asleep": 0.9,
+      "active": 0.09999999999999998
+    },
+    {
+      "hour": 6,
+      "observed": 84,
+      "asleep": 0.9,
+      "active": 0.09999999999999998
+    },
+    {
+      "hour": 7,
+      "observed": 84,
+      "asleep": 0.02,
+      "active": 0.55
+    },
+    {
+      "hour": 8,
+      "observed": 84,
+      "asleep": 0.02,
+      "active": 0.12
+    },
+    {
+      "hour": 9,
+      "observed": 84,
+      "asleep": 0.02,
+      "active": 0.12
+    },
+    {
+      "hour": 10,
+      "observed": 84,
+      "asleep": 0.02,
+      "active": 0.12
+    },
+    {
+      "hour": 11,
+      "observed": 84,
+      "asleep": 0.02,
+      "active": 0.12
+    },
+    {
+      "hour": 12,
+      "observed": 84,
+      "asleep": 0.02,
+      "active": 0.12
+    },
+    {
+      "hour": 13,
+      "observed": 84,
+      "asleep": 0.02,
+      "active": 0.12
+    },
+    {
+      "hour": 14,
+      "observed": 84,
+      "asleep": 0.02,
+      "active": 0.12
+    },
+    {
+      "hour": 15,
+      "observed": 84,
+      "asleep": 0.02,
+      "active": 0.12
+    },
+    {
+      "hour": 16,
+      "observed": 84,
+      "asleep": 0.02,
+      "active": 0.55
+    },
+    {
+      "hour": 17,
+      "observed": 84,
+      "asleep": 0.02,
+      "active": 0.12
+    },
+    {
+      "hour": 18,
+      "observed": 84,
+      "asleep": 0.02,
+      "active": 0.12
+    },
+    {
+      "hour": 19,
+      "observed": 84,
+      "asleep": 0.02,
+      "active": 0.12
+    },
+    {
+      "hour": 20,
+      "observed": 84,
+      "asleep": 0.02,
+      "active": 0.12
+    },
+    {
+      "hour": 21,
+      "observed": 84,
+      "asleep": 0.02,
+      "active": 0.12
+    },
+    {
+      "hour": 22,
+      "observed": 84,
+      "asleep": 0.02,
+      "active": 0.12
+    },
+    {
+      "hour": 23,
+      "observed": 84,
+      "asleep": 0.02,
+      "active": 0.12
+    }
+  ],
+  "recent_24h": [
+    {
+      "local_hour": 0,
+      "state": "asleep",
+      "confidence": 0.94
+    },
+    {
+      "local_hour": 1,
+      "state": "asleep",
+      "confidence": 0.94
+    },
+    {
+      "local_hour": 2,
+      "state": "asleep",
+      "confidence": 0.94
+    },
+    {
+      "local_hour": 3,
+      "state": "asleep",
+      "confidence": 0.94
+    },
+    {
+      "local_hour": 4,
+      "state": "asleep",
+      "confidence": 0.94
+    },
+    {
+      "local_hour": 5,
+      "state": "asleep",
+      "confidence": 0.94
+    },
+    {
+      "local_hour": 6,
+      "state": "asleep",
+      "confidence": 0.94
+    },
+    {
+      "local_hour": 7,
+      "state": "active",
+      "confidence": 0.78
+    },
+    {
+      "local_hour": 8,
+      "state": "awake",
+      "confidence": 0.72
+    },
+    {
+      "local_hour": 9,
+      "state": "awake",
+      "confidence": 0.72
+    },
+    {
+      "local_hour": 10,
+      "state": "awake",
+      "confidence": 0.72
+    },
+    {
+      "local_hour": 11,
+      "state": "awake",
+      "confidence": 0.72
+    },
+    {
+      "local_hour": 12,
+      "state": "awake",
+      "confidence": 0.72
+    },
+    {
+      "local_hour": 13,
+      "state": "awake",
+      "confidence": 0.72
+    },
+    {
+      "local_hour": 14,
+      "state": "awake",
+      "confidence": 0.72
+    },
+    {
+      "local_hour": 15,
+      "state": "awake",
+      "confidence": 0.72
+    },
+    {
+      "local_hour": 16,
+      "state": "active",
+      "confidence": 0.78
+    },
+    {
+      "local_hour": 17,
+      "state": "awake",
+      "confidence": 0.72
+    },
+    {
+      "local_hour": 18,
+      "state": "awake",
+      "confidence": 0.72
+    },
+    {
+      "local_hour": 19,
+      "state": "awake",
+      "confidence": 0.72
+    },
+    {
+      "local_hour": 20,
+      "state": "awake",
+      "confidence": 0.72
+    },
+    {
+      "local_hour": 21,
+      "state": "awake",
+      "confidence": 0.72
+    },
+    {
+      "local_hour": 22,
+      "state": "awake",
+      "confidence": 0.72
+    },
+    {
+      "local_hour": 23,
+      "state": "awake",
+      "confidence": 0.72
+    }
+  ],
+  "withheld": [
+    "心拍・HRV・血中酸素などの生理指標",
+    "歩数・移動距離・消費カロリーの生値",
+    "日付ごとの睡眠時間や起床時刻",
+    "位置情報・訪問履歴・端末識別子"
+  ]
+}
