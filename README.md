@@ -59,22 +59,24 @@ yugoito.dev の質問回答Agent（`/healthz`）と静的サイトを実測し�
 
 ## 睡眠スケジュールの推定とプライバシー
 
-`data/human.json`（契約は `src/lib/contract.mjs` の v2）が持つのは次の3つだけ。
+`data/human.json`（契約は `src/lib/contract.mjs` の v3）が持つのは次の3つだけ。
 
 ```json
 {
-  "version": 2,
+  "version": 3,
   "provenance": "health-export",
   "generated_at": "2026-12-03T05:00:00.000Z",
   "coverage_days": 358,
   "sleep_window": { "start": "00:10", "end": "07:20" },
   "hour_profile": [{ "hour": 0, "observed": 358, "asleep": 0.73 }],
+  "slot_profile": [{ "slot": 0, "observed": 358, "asleep": 0.45 }],
   "withheld": ["..."]
 }
 ```
 
 - 平均の就寝・起床時刻（円周平均。日をまたぐ時刻でも破綻しない）
 - 時間帯（0–23時）ごとの睡眠確率と、その母数になった泊数
+- 15分刻み（`slot` は 0–95）の睡眠確率。バーの96本はここから描く
 - 観測に使った泊数と鮮度
 
 公開しないもの（`withheld` に列挙し、`parseHumanFile()` が強制）:
