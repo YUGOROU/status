@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "interval_minutes": 5,
+  "interval_minutes": 15,
   "checks": [
     {
       "target": "research-agent",

@@ -139,8 +139,8 @@ test("computes nearest-rank percentiles and null for empty input", () => {
 test("keeps recent checks at probe resolution", () => {
   const checks = [
     check("2026-12-03T05:00:00.000Z", true, 900),
-    check("2026-12-03T05:05:00.000Z", true, 950),
-    check("2026-12-03T05:10:00.000Z", true, 1000),
+    check("2026-12-03T05:15:00.000Z", true, 950),
+    check("2026-12-03T05:30:00.000Z", true, 1000),
   ];
   assert.equal(compactChecks(checks, { now: NOW, rawDays: 14 }).length, 3);
 });
