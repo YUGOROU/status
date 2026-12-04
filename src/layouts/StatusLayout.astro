@@ -1,4 +1,5 @@
 ---
+import ArmMark from "../components/ArmMark.astro";
 import { CONTACTS } from "../data/contacts.mjs";
 import { HTML_LANG, LOCALES, pathFor } from "../data/copy";
 
@@ -37,7 +38,7 @@ const LANG_LABEL = { en: "EN", ja: "日本語", zh: "中文" } as const;
 
     <header class="site-head">
       <div class="wrap head-inner">
-        <a class="brand" href={pathFor(locale)}>{copy.brand}</a>
+        <a class="brand" href={pathFor(locale)}><ArmMark />{copy.brand}</a>
         <a class="head-cta" href={`mailto:${CONTACTS.agent.address}`}>{copy.contactCta}</a>
       </div>
     </header>

@@ -23,7 +23,8 @@ for (const page of PAGES) {
     const body = await html(page.path);
     assert.match(body, new RegExp(`<html lang="${page.lang}">`));
     assert.match(body, /<title>status\.yugoito\.dev<\/title>/);
-    assert.match(body, /class="brand"[^>]*>status\.yugoito\.dev</);
+    assert.match(body, /class="brand" href="[^"]*"><svg class="arm-mark"/);
+    assert.match(body, /<\/svg>status\.yugoito\.dev<\/a>/);
     assert.match(body, /class="banner (operational|degraded|partial|outage|nodata)"/);
     assert.match(body, page.banner);
     assert.match(body, /System status/);
