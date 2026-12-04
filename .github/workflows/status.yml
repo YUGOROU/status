@@ -13,8 +13,9 @@ on:
       - "astro.config.mjs"
       - ".github/workflows/status.yml"
   schedule:
-    # 10分間隔。GitHub の cron は数分遅れることがある。
-    - cron: "*/10 * * * *"
+    # 5分間隔で実測する（GitHub の cron は数分遅れることがあり、最短は 5 分）。
+    # 公開は Pages のデプロイ上限（1時間10回）に合わせて 10 分に 1 回へ間引く。
+    - cron: "*/5 * * * *"
   workflow_dispatch:
 
 permissions:
@@ -31,6 +32,8 @@ jobs:
     # 定期実行と手動実行のときだけ実測する
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
+    outputs:
+      publish: ${{ steps.cadence.outputs.publish }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -51,10 +54,24 @@ jobs:
             git commit -m "chore(status): record probe results [skip ci]"
             git push
           fi
+      - name: Decide whether this run publishes
+        id: cadence
+        run: |
+          # 実測は 5 分ごと、公開は 10 分に 1 回。cron の遅延で位相がずれても
+          # 「分の剰余が 5 未満」の回を公開に回すので、おおむね 10 分間隔になる。
+          minute=$((10#$(date -u +%M)))
+          if [ $((minute % 10)) -lt 5 ]; then
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          fi
 
   build:
     needs: probe
-    if: always() && (needs.probe.result == 'success' || needs.probe.result == 'skipped')
+    if: |
+      always()
+      && (needs.probe.result == 'success' || needs.probe.result == 'skipped')
+      && (github.event_name != 'schedule' || needs.probe.outputs.publish == 'true')
     runs-on: ubuntu-latest
     steps:
       # probe が push した最新のデータを使うため、ブランチの tip を取得する

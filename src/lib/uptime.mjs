@@ -1,7 +1,12 @@
 /** 監視の設定値。ここを変えると probe スクリプトと表示の両方が追従する。 */
 export const MONITOR = {
-  intervalMinutes: 10,
+  intervalMinutes: 5,
   retentionDays: 90,
+  /**
+   * これより古いチェックは 1 時間粒度へ圧縮する。5 分間隔のまま 90 日を保持すると
+   * 2 ターゲットで 5 万件を超え、git とビルドの両方が重くなるため。
+   */
+  rawDays: 14,
   /** これ以上かかった正常応答は「遅い」とみなす（Modal は無通信時にゼロスケールするため）。 */
   slowMs: 5000,
   /** 90日グリッドの色分けしきい値（%）。 */
@@ -338,4 +343,50 @@ export function overallLevel(summaries) {
     if (rank[level] > rank[worst]) worst = level;
   }
   return worst;
+}
+
+/**
+ * 古いチェックを間引いて JSON の肥大を抑える。
+ *
+ * - rawDays 以内は計測間隔のまま残す
+ * - それより古いものは 1 時間バケットにまとめる
+ * - 同じバケットでは失敗を優先して残す（間引きで障害を隠さない）
+ *
+ * 同じ失敗を二重に記録してしまった場合の重複除去も兼ねる。
+ *
+ * @param {import("./contract.mjs").ProbeCheck[]} checks
+ * @param {{ now?: Date, rawDays?: number, rawMinutes?: number, coarseMinutes?: number }} [options]
+ * @returns {import("./contract.mjs").ProbeCheck[]} 古い順
+ */
+export function compactChecks(checks, options = {}) {
+  const now = options.now ?? new Date();
+  const rawDays = options.rawDays ?? MONITOR.rawDays;
+  const rawMinutes = options.rawMinutes ?? MONITOR.intervalMinutes;
+  const coarseMinutes = options.coarseMinutes ?? 60;
+  const cutoff = now.getTime() - rawDays * 86_400_000;
+
+  /** @type {Map<string, import("./contract.mjs").ProbeCheck>} */
+  const kept = new Map();
+  for (const check of checks) {
+    const at = Date.parse(check.at);
+    if (Number.isNaN(at)) continue;
+    const size = (at >= cutoff ? rawMinutes : coarseMinutes) * 60_000;
+    const key = `${check.target}|${Math.floor(at / size)}`;
+    const previous = kept.get(key);
+    if (!previous || prefersForBucket(check, previous)) kept.set(key, check);
+  }
+  return [...kept.values()].sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+}
+
+/**
+ * 同じバケットに複数あるとき、どちらを残すか。失敗を優先し、失敗同士なら早い方、
+ * 正常同士なら新しい方（鮮度のため）。
+ * @param {import("./contract.mjs").ProbeCheck} candidate
+ * @param {import("./contract.mjs").ProbeCheck} current
+ */
+function prefersForBucket(candidate, current) {
+  if (candidate.ok !== current.ok) return !candidate.ok;
+  return candidate.ok
+    ? Date.parse(candidate.at) > Date.parse(current.at)
+    : Date.parse(candidate.at) < Date.parse(current.at);
 }

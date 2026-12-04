@@ -9,7 +9,7 @@
  *   node scripts/probe.mjs --dry-run  # 実測して表示のみ
  */
 import { readFile, writeFile } from "node:fs/promises";
-import { MONITOR } from "../src/lib/uptime.mjs";
+import { MONITOR, compactChecks } from "../src/lib/uptime.mjs";
 import { TARGETS } from "../src/data/targets.mjs";
 
 const PROBES_PATH = new URL("../data/probes.json", import.meta.url);
@@ -68,9 +68,12 @@ async function main() {
   const cutoff = now - MONITOR.retentionDays * 86_400_000;
 
   const results = await Promise.all(TARGETS.map((target) => probe(target)));
-  const checks = [...probes.checks, ...results]
-    .filter((check) => Date.parse(check.at) >= cutoff)
-    .sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+  const checks = compactChecks(
+    [...probes.checks, ...results]
+      .filter((check) => Date.parse(check.at) >= cutoff)
+      .sort((a, b) => Date.parse(a.at) - Date.parse(b.at)),
+    { now: new Date(now), rawDays: MONITOR.rawDays },
+  );
 
   for (const check of results) {
     const state = check.ok ? "up" : "down";
@@ -84,10 +87,13 @@ async function main() {
 
   await writeFile(
     PROBES_PATH,
-    `${JSON.stringify({ version: 1, interval_minutes: probes.interval_minutes, checks }, null, 2)}\n`,
+    `${JSON.stringify({ version: 1, interval_minutes: MONITOR.intervalMinutes, checks }, null, 2)}\n`,
     "utf8",
   );
-  console.log(`probes.json updated (${checks.length} checks kept, ${MONITOR.retentionDays}d retention)`);
+  console.log(
+    `probes.json updated (${checks.length} checks kept, ${MONITOR.retentionDays}d retention, ` +
+      `${MONITOR.rawDays}d raw / ${MONITOR.intervalMinutes}min)`,
+  );
 }
 
 await main();

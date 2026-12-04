@@ -3,6 +3,7 @@ import test from "node:test";
 import {
   MONITOR,
   buildIncidents,
+  compactChecks,
   dayWindows,
   latencySeries,
   levelFromUptime,
@@ -133,4 +134,49 @@ test("computes nearest-rank percentiles and null for empty input", () => {
   assert.equal(percentile([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 0.5), 5);
   assert.equal(percentile([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 0.95), 10);
   assert.equal(MONITOR.slowMs, 5000);
+});
+
+test("keeps recent checks at probe resolution", () => {
+  const checks = [
+    check("2026-12-03T05:00:00.000Z", true, 900),
+    check("2026-12-03T05:05:00.000Z", true, 950),
+    check("2026-12-03T05:10:00.000Z", true, 1000),
+  ];
+  assert.equal(compactChecks(checks, { now: NOW, rawDays: 14 }).length, 3);
+});
+
+test("compresses checks older than rawDays to one per hour per target", () => {
+  const checks = [
+    check("2026-11-01T05:00:00.000Z", true, 900),
+    check("2026-11-01T05:05:00.000Z", true, 950),
+    check("2026-11-01T05:10:00.000Z", true, 1000),
+    check("2026-11-01T06:00:00.000Z", true, 800),
+    check("2026-11-01T05:05:00.000Z", true, 700, "site"),
+  ];
+  const compacted = compactChecks(checks, { now: NOW, rawDays: 14 });
+  assert.equal(compacted.length, 3, "two hours for one target, one for the other");
+  assert.equal(compacted.at(-1).ms, 800, "the newest healthy sample in the hour wins");
+  assert.deepEqual([...new Set(compacted.map((entry) => entry.target))].sort(), ["research-agent", "site"]);
+});
+
+test("compaction keeps a failure instead of the healthy neighbours", () => {
+  const checks = [
+    check("2026-11-01T05:00:00.000Z", true, 900),
+    check("2026-11-01T05:10:00.000Z", false, 500),
+    check("2026-11-01T05:20:00.000Z", true, 800),
+  ];
+  const compacted = compactChecks(checks, { now: NOW, rawDays: 14 });
+  assert.equal(compacted.length, 1);
+  assert.equal(compacted[0].ok, false);
+  assert.equal(compacted[0].at, "2026-11-01T05:10:00.000Z");
+});
+
+test("drops duplicate probe records from the same bucket", () => {
+  const checks = [
+    check("2026-12-03T05:31:55.203Z", true, 1152),
+    check("2026-12-03T05:31:55.222Z", true, 1153),
+  ];
+  const compacted = compactChecks(checks, { now: NOW, rawDays: 14, rawMinutes: 5 });
+  assert.equal(compacted.length, 1);
+  assert.equal(compacted[0].at, "2026-12-03T05:31:55.222Z", "the later duplicate wins");
 });
