@@ -1,26 +1,26 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="t">
   <title id="t">status.yugoito.dev</title>
   <rect width="256" height="256" rx="52" fill="#202124"/>
-  <g transform="translate(-5.1 -29.7) scale(0.961)">
+  <g transform="translate(-32.2 -43.6) scale(1.141)">
     <g fill="#f5f1e8" stroke="#202124" stroke-width="4">
-      <rect x="24" y="218" width="112" height="10" rx="4"/>
-      <rect x="34" y="202" width="74" height="16" rx="3"/>
-      <rect x="34" y="188" width="74" height="12" rx="3"/>
-      <rect x="57.8" y="179.6" width="108" height="14" rx="5" transform="rotate(-50 57.8 186.6)"/>
-      <rect x="73.1" y="192.5" width="108" height="14" rx="5" transform="rotate(-50 73.1 199.5)"/>
-      <rect x="130.7" y="97.2" width="62" height="13" rx="4" transform="rotate(15 130.7 103.7)"/>
-      <rect x="126.1" y="114.6" width="62" height="13" rx="4" transform="rotate(15 126.1 121.1)"/>
-      <circle cx="132.3" cy="113.4" r="13"/>
-      <circle cx="184.4" cy="127.4" r="12"/>
-      <rect x="194.1" y="119" width="15" height="22" rx="11" transform="rotate(15 194.1 130)"/>
-      <circle cx="216.3" cy="135.9" r="11"/>
-      <rect x="225" y="130.2" width="29" height="16" rx="8" transform="rotate(-15 225 138.2)"/>
-      <rect x="225" y="130.2" width="29" height="16" rx="8" transform="rotate(45 225 138.2)"/>
+      <rect x="146" y="214" width="92" height="14" rx="4"/>
+      <rect x="160" y="198" width="52" height="16" rx="3"/>
+      <rect x="164" y="186" width="44" height="12" rx="3"/>
+      <rect x="175.2" y="179" width="116" height="14" rx="5" transform="rotate(-68 175.2 186)"/>
+      <rect x="193.8" y="186.5" width="116" height="14" rx="5" transform="rotate(-68 193.8 193.5)"/>
+      <rect x="233.3" y="86.5" width="126" height="13" rx="4" transform="rotate(160 233.3 93)"/>
+      <rect x="227.1" y="69.5" width="126" height="13" rx="4" transform="rotate(160 227.1 76)"/>
+      <circle cx="226.5" cy="85.9" r="13"/>
+      <circle cx="115.6" cy="126.2" r="12"/>
+      <rect x="105.2" y="119" width="15" height="22" rx="11" transform="rotate(160 105.2 130)"/>
+      <circle cx="83.6" cy="137.9" r="11"/>
+      <rect x="76.1" y="132.1" width="28" height="17" rx="8" transform="rotate(135 76.1 140.6)"/>
+      <rect x="76.1" y="132.6" width="38" height="16" rx="8" transform="rotate(-175 76.1 140.6)"/>
     </g>
-    <circle cx="68" cy="190" r="16" fill="#f6b73c" stroke="#202124" stroke-width="4"/>
-    <circle cx="68" cy="190" r="4" fill="#202124"/>
-    <circle cx="132.3" cy="113.4" r="3.5" fill="#202124"/>
-    <circle cx="184.4" cy="127.4" r="3" fill="#202124"/>
-    <circle cx="216.3" cy="135.9" r="3" fill="#202124"/>
+    <circle cx="186" cy="186" r="16" fill="#f6b73c" stroke="#202124" stroke-width="4"/>
+    <circle cx="186" cy="186" r="4" fill="#202124"/>
+    <circle cx="226.5" cy="85.9" r="3.5" fill="#202124"/>
+    <circle cx="115.6" cy="126.2" r="3" fill="#202124"/>
+    <circle cx="83.6" cy="137.9" r="3" fill="#202124"/>
   </g>
 </svg>
