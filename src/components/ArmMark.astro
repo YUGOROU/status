@@ -1,23 +1,26 @@
 ---
 // SO-101 mark, drawn from the arm on yugoito.dev: paired link plates, servo cans with
-// centre holes and a tapered two-finger gripper. Shapes are currentColor and the seams
-// are drawn in the page background so one file works in both themes.
+// centre holes and a two-finger gripper, posed like the arm on the desk. Shapes are
+// currentColor and the seams are drawn in the page background, so one file works in
+// both themes.
 ---
 
 <svg class="arm-mark" viewBox="0 0 256 256" aria-hidden="true" focusable="false">
-  <g fill="currentColor" stroke="var(--bg)" stroke-width="4">
-    <rect x="40" y="216" width="124" height="18" rx="5"/>
-    <rect x="70" y="200" width="52" height="24" rx="5"/>
-    <rect x="87.5" y="178.3" width="94" height="14" rx="5" transform="rotate(-30 87.5 185.3)"/>
-    <rect x="97.5" y="195.7" width="94" height="14" rx="5" transform="rotate(-30 97.5 202.7)"/>
-    <rect x="161.5" y="146.5" width="92" height="13" rx="4" transform="rotate(-90 161.5 153)"/>
-    <rect x="179.5" y="146.5" width="92" height="13" rx="4" transform="rotate(-90 179.5 153)"/>
-    <circle cx="170.5" cy="149" r="15"/>
-    <circle cx="170.5" cy="65" r="12"/>
-    <path d="M171.4 60.6 L160.3 34.6 L153.2 31.3 L148.7 37.7 L152.1 65.8 Z"/>
-    <path d="M188.9 65.8 L192.3 37.7 L187.8 31.3 L180.7 34.6 L169.6 60.6 Z"/>
+  <g transform="translate(-1.4 -34.6) scale(1.072)">
+    <g fill="currentColor" stroke="var(--bg)" stroke-width="4.5">
+      <rect x="20" y="208" width="132" height="18" rx="5"/>
+      <rect x="36" y="168" width="66" height="40" rx="6"/>
+      <rect x="61.5" y="160.5" width="104" height="14" rx="5" transform="rotate(-55 61.5 167.5)"/>
+      <rect x="77.9" y="172" width="104" height="14" rx="5" transform="rotate(-55 77.9 179)"/>
+      <rect x="126.7" y="75" width="70" height="13" rx="4" transform="rotate(22 126.7 81.5)"/>
+      <rect x="120" y="91.7" width="70" height="13" rx="4" transform="rotate(22 120 98.2)"/>
+      <circle cx="127.1" cy="91.4" r="14"/>
+      <circle cx="184.5" cy="114.6" r="13"/>
+      <rect x="189.5" y="105.7" width="32" height="17" rx="8" transform="rotate(-4 189.5 114.2)"/>
+      <rect x="187.9" y="109.8" width="32" height="17" rx="8" transform="rotate(48 187.9 118.3)"/>
+    </g>
+    <circle cx="72" cy="170" r="16" fill="#f6b73c" stroke="var(--bg)" stroke-width="4.5"/>
+    <circle cx="72" cy="170" r="4" fill="var(--bg)"/>
+    <circle cx="127.1" cy="91.4" r="3.5" fill="var(--bg)"/>
   </g>
-  <circle cx="96" cy="192" r="16" fill="#f6b73c" stroke="var(--bg)" stroke-width="4"/>
-  <circle cx="96" cy="192" r="4" fill="var(--bg)"/>
-  <circle cx="170.5" cy="149" r="3.5" fill="var(--bg)"/>
 </svg>
