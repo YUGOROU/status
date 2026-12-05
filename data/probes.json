@@ -81,6 +81,22 @@
       "status": 200,
       "ms": 126,
       "detail": "200 text/html; charset=utf-8"
+    },
+    {
+      "target": "research-agent",
+      "at": "2026-12-05T03:50:04.872Z",
+      "ok": true,
+      "status": 200,
+      "ms": 4447,
+      "detail": "ok=true documents=14"
+    },
+    {
+      "target": "site",
+      "at": "2026-12-05T03:50:04.904Z",
+      "ok": true,
+      "status": 200,
+      "ms": 169,
+      "detail": "200 text/html; charset=utf-8"
     }
   ]
 }
