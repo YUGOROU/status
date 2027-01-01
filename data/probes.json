@@ -1537,6 +1537,22 @@
       "status": 200,
       "ms": 133,
       "detail": "200 text/html; charset=utf-8"
+    },
+    {
+      "target": "research-agent",
+      "at": "2027-01-01T19:49:00.266Z",
+      "ok": true,
+      "status": 200,
+      "ms": 3061,
+      "detail": "ok=true documents=14"
+    },
+    {
+      "target": "site",
+      "at": "2027-01-01T19:49:00.299Z",
+      "ok": true,
+      "status": 200,
+      "ms": 109,
+      "detail": "200 text/html; charset=utf-8"
     }
   ]
 }
